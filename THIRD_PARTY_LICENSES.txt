@@ -1,4 +1,4 @@
-=== @deepseek-ai/dsh-util-code-language@0.2.2-rc.1 (MIT) ===
+=== @deepseek-ai/dsh-util-code-language@0.2.2-rc.5 (MIT) ===
 
 MIT License
 
@@ -23,7 +23,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @deepseek-ai/dsh-util-workspace-path@0.2.2-rc.1 (MIT) ===
+=== @deepseek-ai/dsh-util-workspace-path@0.2.2-rc.5 (MIT) ===
 
 MIT License
 
