@@ -52,9 +52,10 @@ test('line anchors reach the independently forked official preview navigation',(
 test('view forwards and acknowledges focus requests, without global scrollIntoView',async()=>{
   const source=await readFile(new URL('../src/client.jsx',import.meta.url),'utf8');
   assert.match(source,/viewRequest=\{request\}/);
-  assert.match(source,/completeViewRequest=\{completeRequest\}/);
-  assert.match(source,/const request=props\.viewRequest\|\|/);
-  assert.match(source,/if\(props\.viewRequest\)props\.completeViewRequest\(\)/);
+  assert.match(source,/completeViewRequest=\{props\.completeViewRequest\}/);
+  assert.match(source,/request=props\.viewRequest/);
+  assert.match(source,/completeViewRequest=\{complete\}/);
+  assert.match(source,/coordinator\.acknowledge\(props\.sessionId,tab\.id,request\)/);
   assert.match(source,/completeViewRequest\(\)/);
   assert.match(source,/target\.ancestors\.map\(filePathKey\)/);
   assert.match(source,/port\.scrollTop\s*\+=/);

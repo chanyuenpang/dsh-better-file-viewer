@@ -5,11 +5,13 @@ import {unwrap,sortedEntries,errorMessage} from './core.mjs';
 export function createWorkspaceFiles(getFiles){
   return Object.freeze({list(...args){return getFiles().list(...args);},readBytes(...args){return getFiles().readBytes(...args);}});
 }
-export function createDirectoryLoader({files,sessionId,onChange=()=>{},onEvent=()=>{}}){
+export function createDirectoryLoader({files,sessionId,onChange,onUpdate=()=>{},onEvent=()=>{}}){
   let active=false,levels={};
   const pending=new Map(),wanted=new Map();
   const report=(event,path,extra={})=>onEvent(event,{directoryPath:path,pendingDirectories:pending.size,...extra});
-  function publish(key,value){levels={...levels,[key]:value};if(active)onChange(levels);}
+  // Mutate the private cache in O(1); immutable UI snapshots are made only when
+  // a subscriber asks for one (the model coalesces background updates).
+  function publish(key,value){levels[key]=value;onUpdate(key,value,wanted.get(key)||key);if(active&&onChange)onChange({...levels});}
   function load(path,force=false){
     const key=filePathKey(path);wanted.set(key,path);
     if(!active)return Promise.resolve();
@@ -33,7 +35,7 @@ export function createDirectoryLoader({files,sessionId,onChange=()=>{},onEvent=(
   }
   function start(){
     if(active)return;
-    active=true;onChange(levels);
+    active=true;onChange?.({...levels});
     // React effect replay must restart every interrupted ancestor, not only cwd.
     for(const path of wanted.values())load(path);
   }
@@ -42,5 +44,5 @@ export function createDirectoryLoader({files,sessionId,onChange=()=>{},onEvent=(
     const canceled=[...pending];pending.clear();
     for(const [key,task]of canceled){task.controller.abort();if(levels[key]?.status==='loading')publish(key,{...levels[key],status:'idle'});report('directory-request-aborted',wanted.get(key));}
   }
-  return {load,start,stop,snapshot:()=>levels,pendingCount:()=>pending.size};
+  return {load,start,stop,snapshot:()=>({...levels}),pendingCount:()=>pending.size};
 }

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {canonicalUpstream} from '../scripts/upstream-source.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {thumbnailWheelPixels,resizeThumbnailsByWheel} from '../src/image-tools.mjs';
@@ -34,10 +35,10 @@ test('gallery alone owns a non-passive wheel listener with teardown and no doubl
  assert.doesNotMatch(source,/(window|document)\.addEventListener\(['"]wheel/);
 });
 test('single image retains the native pointer-anchored Ctrl wheel path and direction guards',async()=>{
- const raw=await readFile(new URL('vendor/dsh/dsh-client-ui-sidebar-documentpreview/package/lib/client.js',root),'utf8');const source=adaptPreview(raw);
+ const raw=canonicalUpstream(await readFile(new URL('vendor/dsh/dsh-client-ui-sidebar-documentpreview/package/lib/client.js',root),'utf8'));const source=adaptPreview(raw);
  assert.ok(source.includes('if (!event.ctrlKey || props.signal.aborted) return;'));
- assert.ok(source.includes('showZoom(zoomRef.current * Math.exp(-delta * .01), event.clientX, event.clientY)'));
- assert.ok(source.includes('node.addEventListener("wheel", wheel, { passive: false })'));
+ assert.ok(source.includes('showZoom(zoomRef.current * Math.exp(-delta * 0.01), event.clientX, event.clientY)'));
+ assert.match(source,/node\.addEventListener\("wheel", wheel,\s*\{\s*passive: false\s*\}\)/);
  assert.ok(source.includes('delta > 0 && zoomRef.current <='));assert.ok(source.includes('delta < 0 && zoomRef.current >='));
- assert.throws(()=>adaptPreview(raw.replace('showZoom(zoomRef.current * Math.exp(-delta * .01), event.clientX, event.clientY);','changedWheel();')),/Upstream anchor changed/);
+ assert.throws(()=>adaptPreview(raw.replace('showZoom(zoomRef.current * Math.exp(-delta * 0.01), event.clientX, event.clientY);','changedWheel();')),/Upstream anchor changed/);
 });

@@ -2,11 +2,17 @@
 
 DSH 一体化侧栏文件浏览器：默认复用当前会话一个浏览器标签，文件导航与预览同页；纯图标按钮按需打开无文件树的独立内容标签。仅保留侧边栏入口，不再提供中央「文件」会话视图。通过官方扩展点接入，不改写 DSH 源码、导航方法或安装文件。
 
-## 0.1.22
+## 0.1.23 · DSH 0.3.0-rc.4
+
+- 补齐侧栏浏览器源码与测试，使用 React 19 和固定的 rc.4 预览、基础组件、状态库与路径工具重新构建。仅声明支持 `0.3.0-rc.4`，不把未经验证的后续 RC 或正式版纳入范围。
+- 修复 PDF 预览的 `RangeError: offset is out of bounds`：只对 PDF 代码标识符重命名，不再改写内嵌数据、Excel 字典或 frontmatter 字符串。恢复 Markdown 等预览的原生布局样式。
+- 读取宿主同步的预览配置，避免重复注册「新文件预览」设置导致侧栏初始化失败；补齐开启该设置时加载的 CodeMirror 模块。普通文件复用浏览器，独立内容标签按需打开，变更对比继续使用原生页面。
+
+## 0.1.22（历史版本）
 
 - 新增 DSH **0.3.0-rc.1** 支持：`engines.dsh` 精确追加 `|| 0.3.0-rc.1`（保持 fail-closed，0.3.0 正式版发布并验证前不放行）。客户端代码与 0.1.21 完全一致（`DIAGNOSTIC_BUILD` 同步为 0.1.22），无功能变化。
 - 验证（2026-12-13，隔离运行时 `@deepseek-ai/dsh@0.3.0-rc.1`）：真实准入检查确认 0.1.21 的 engines 在 rc.1 下被拒绝、0.1.22 通过；`loadProfileDirectory` 加载补丁层成功（1 layer，0 skipped）。未做 Desktop 外壳实机验证。
-- 仓库同步说明：0.1.13–0.1.21 的完整 `src/` 源码变更仍在发布机本地，本仓库本次只同步 npm 发行产物（`client*.js`、`locale/`、`package.json`、README、第三方说明）至 0.1.22 基线；`src/` 与 `tests/` 仍为 0.1.12 状态，待发布机推送后对齐。构建本包时**未**从本仓库 `src/` 重新构建。
+- 历史标签 v0.1.22 仅同步发行产物，源码和测试仍为 0.1.12 状态；从 0.1.23 起重新对齐。
 
 ## 0.1.21
 
@@ -24,15 +30,13 @@ DSH 一体化侧栏文件浏览器：默认复用当前会话一个浏览器标�
 
 ## 安装（无需克隆源码）
 
-**0.1.21** 的适配基线是 DSH Desktop/Web **0.2.2-rc.5**。npm 分发可能延迟几十分钟；同步期间出现 404 或占位版本不代表上传失败。下载可用后，通过 npm 安装精确版本；普通 Web profile 可使用：
+DSH **0.3.0-rc.4**：下载 [0.1.23 安装包](https://github.com/chanyuenpang/dsh-better-file-viewer/releases/download/v0.1.23/dsh-better-file-viewer-0.1.23.tgz)，对照 [SHA-256](https://github.com/chanyuenpang/dsh-better-file-viewer/releases/download/v0.1.23/SHA256SUMS.txt) 后，在插件管理器中添加本地 tgz。Web profile 也可在下载目录执行：
 
 ```sh
-dsh plugin --profile web add dsh-better-file-viewer@0.1.21
+dsh plugin --profile web add ./dsh-better-file-viewer-0.1.23.tgz
 ```
 
-也可在 DSH 插件管理器中使用 `dsh-better-file-viewer@0.1.21`。npm 包页：https://www.npmjs.com/package/dsh-better-file-viewer 。
-
-GitHub 历史已发布包仍为 **0.1.12（rc1 基线）**，不包含 rc5 适配；不要把旧 GitHub 安装地址当作 0.1.21。本次 npm 分发不自动创建 GitHub Release 或更新市场。
+仅在 [npm](https://www.npmjs.com/package/dsh-better-file-viewer) 可见对应版本后使用 `dsh-better-file-viewer@0.1.23`。0.1.22 的 rc.1 声明不覆盖 rc.4，回退到 rc.4 原生文件页可停用本插件。
 
 安装包已包含浏览器构建产物，无需本地构建或手动复制文件。若通过插件市场安装，请核对条目实际版本；本次不更新市场。是否需要刷新或重启以插件管理器的结果为准，不会自动重启 DSH。
 
@@ -75,12 +79,14 @@ Office 预览依赖宿主的 `officeToPdf` 服务；本插件不安装 Office �
 Node 版本应满足构建依赖要求，packageManager 已固定 pnpm 11.28.5。使用同版本包管理器以避免跨 pnpm 主版本重建 node_modules；工作区依赖安装无需执行安装脚本：
 
 ```text
-pnpm install --ignore-scripts
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm run vendor
 pnpm run build
 pnpm test
+pnpm run test:host-contracts
 ```
 
-[vendor 快照](<vendor/dsh/dsh-client-ui-primitives/package/package.json>)更新为固定版本 0.2.2-rc.5 npm 原始构件，完整性校验见[下载脚本](<scripts/fetch-vendor.mjs>)。运行 pnpm run test:host-contracts 可重新下载并校验 rc5 侧栏路由及会话／聊天／文件 API 合同，构件只存到本地构建目录，不改宿主。
+[下载脚本](<scripts/fetch-vendor.mjs>)按 SHA-512 和包身份校验官方 0.3.0-rc.4 原始构件，在本地生成 `vendor/dsh`。首次检出必须执行此步骤。宿主合同测试另行校验 rc.4 侧栏路由及会话／聊天／文件 API，不改宿主。
 JSON 源码快照包含文件哈希；更新时执行 scripts/snapshot-editor.mjs <source-directory>，再检查差异。
 构建脚本只生成本项目的 client*.js、.build 和依赖许可证；不修改 DSH 或上游 editor。
 

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
+import {source as upstream} from './native-primitives.mjs';
 import { fileFocusFromClick,createPendingFileRequests } from '../src/file-click-bridge.mjs';
 import { consumeFileRequest } from '../src/navigation.mjs';
 const facts={sessionId:'session-a',inConversation:true,inFilesView:false,inComposer:false,tag:'BUTTON',fileButton:true,title:'G:\\Project\\docs\\readme.md',button:0};
@@ -31,14 +32,13 @@ test('repeat clicks create distinct requests and acknowledging an old one cannot
  queue.acknowledge('session-a',second.sequence);assert.equal(queue.peek('session-a',origin),null);
  queue.capture('session-a','file.md',origin);queue.clear();assert.equal(queue.peek('session-a',origin),null);
 });
-test('observer preserves host navigation and owns listener cleanup',async()=>{
+test('observer never controls sidebar and owns listener cleanup',async()=>{
  const source=await readFile(new URL('../src/file-click-bridge.mjs',import.meta.url),'utf8');
- assert.doesNotMatch(source,/\.preventDefault\(|\.stopPropagation\(|\.stopImmediatePropagation\(|\.sidebarRight|\.openView\(|\.click\(/);
+ assert.doesNotMatch(source,/\.sidebarRight|\.openView\(|\.click\(/);
  for(const event of ['pointerdown','click']){assert.ok(source.includes(`addEventListener('${event}'`));assert.ok(source.includes(`removeEventListener('${event}'`));}
  assert.match(source,/if\(!event\.isTrusted\)return/);
 });
 test('the pinned upstream markup really exposes a file-path title and fileLink class',async()=>{
- const source=await readFile(new URL('../vendor/dsh/dsh-client-ui-primitives/package/lib/index.js',import.meta.url),'utf8');
- const from=source.indexOf('function MarkdownFileLink('),to=source.indexOf('function inlineCodeHttpUrl(',from);const code=source.slice(from,to);
- assert.match(code,/markdownCss\.fileLink/);assert.match(code,/title: src === void 0 \? file\.path/);assert.match(code,/openFile\(file\.path/);
+  const from=upstream.indexOf('function MarkdownFileLink('),to=upstream.indexOf('function inlineCodeHttpUrl(',from);const code=upstream.slice(from,to);
+  assert.match(code,/import_MarkdownText\.default\.fileLink/);assert.match(code,/title: src === void 0 \? file\.path/);assert.match(code,/openFile\(file\.path/);
 });

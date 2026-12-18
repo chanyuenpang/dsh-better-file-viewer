@@ -3,17 +3,13 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {build} from 'esbuild';
+import {native} from './native-primitives.mjs';
+import {source as upstream} from './native-primitives.mjs';
 import {exposeNativeLinkCollector} from '../scripts/native-link-collector.mjs';
 import {resolveChatFileLink,createChatLinkSources} from '../src/chat-file-link.mjs';
 import {fileFocusFromClick} from '../src/file-click-bridge.mjs';
 import {consumeFileRequest} from '../src/navigation.mjs';
-const root=fileURLToPath(new URL('../',import.meta.url));
-const native=fileURLToPath(new URL('../vendor/dsh/dsh-client-ui-primitives/package/lib/index.js',import.meta.url));
-const source=await readFile(native,'utf8');
-const bundled=await build({absWorkingDir:root,stdin:{contents:exposeNativeLinkCollector(source)+'\nexport {collectNativeFileLinks as collect};',resolveDir:fileURLToPath(new URL('../vendor/dsh/dsh-client-ui-primitives/package/lib/',import.meta.url)),sourcefile:'native-link-collector.js'},bundle:true,platform:'node',format:'cjs',write:false,outfile:root+'/.build/test-native-collector.js',external:['react','react-dom','react/jsx-runtime'],alias:{'@deepseek-ai/dsh-client-store':fileURLToPath(new URL('../vendor/dsh/dsh-client-store/package/lib/index.js',import.meta.url))},loader:{'.css':'empty','.woff2':'dataurl','.woff':'dataurl','.ttf':'dataurl'},logLevel:'silent'});
-const module={exports:{}};new Function('require','module','exports',bundled.outputFiles.find(f=>f.path.endsWith('.js')).text)(createRequire(import.meta.url),module,module.exports);
-const collect=module.exports.collect;
+const collect=native.collectNativeFileLinks;
 const markdown='[same](<assets/A%20B.png>) [same](other.png) [doc](docs/a.md#L24-L30) [external](https://example.com/x.png) ![inline](not-a-file-link.png)';
 const node={key:'assistant-step:1',kind:'assistant-step',data:{status:'settled',blocks:[{kind:'reasoning',text:'reasoning'},{kind:'text',text:markdown}]}};
 const position={nodeKey:node.key,blockIndex:0,blockCount:1,linkIndex:1,linkCount:3,checks:[{index:2,path:'docs/a.md'}]};
@@ -47,10 +43,11 @@ test('validated image targets enter the original focus consumer with the clicked
  assert.equal(fileFocusFromClick({...facts,ctrlKey:true}),null);assert.equal(fileFocusFromClick({...facts,derivedFile:{path:'https://evil/image.png'}}),null);
 });
 test('collector adaptation fails closed on a changed pinned implementation',()=>{
- assert.throws(()=>exposeNativeLinkCollector(source.replace('function MarkdownFileLink(', 'function ChangedFileLink(')),/anchor changed/);
+ assert.throws(()=>exposeNativeLinkCollector(upstream.replace('function MarkdownFileLink(', 'function ChangedFileLink(')),/anchor changed/);
 });
-test('Chat source is a nonvisual additive header entry, not a Chat/sidebar replacement',async()=>{
+test('active application leaves Chat clicks with the official sidebar router',async()=>{
  const code=await readFile(new URL('../src/client.jsx',import.meta.url),'utf8');
- assert.match(code,/name:'conversation.session.header.utilities',id:'better-files-chat-source'/);
- assert.match(code,/useChat\(snapshot=>snapshot.nodes\)/);assert.doesNotMatch(code,/name:'conversation.chat.node'|id:'chat'|ctx\.sidebarRight/);
+ assert.match(code,/registerSidebar\(ctx,/);
+ assert.doesNotMatch(code,/registerFileNavigation|observeConversationFileClicks|createPendingFileRequests|useChat\(snapshot=>snapshot.nodes\)/);
+ assert.doesNotMatch(code,/name:'conversation.chat.node'|id:'chat'|sidebarRight\.[\w]+\s*=/);
 });

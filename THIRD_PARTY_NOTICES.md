@@ -5,7 +5,7 @@
 Copyright (c) 2026 DeepSeek. MIT License; the complete notice is retained in LICENSE.
 Source: https://github.com/deepseek-ai/deepseek-harness
 
-Pinned npm artifacts at 0.2.2-rc.5:
+Pinned npm artifacts at 0.3.0-rc.4:
 - @deepseek-ai/dsh-client-ui-sidebar-documentpreview
 - @deepseek-ai/dsh-client-ui-primitives
 - @deepseek-ai/dsh-client-store
@@ -16,9 +16,9 @@ makes an independent build-time fork: separate module, service, locale, CSS and 
 identities; an independent preview occurrence contract; a reusable preview Factory;
 and no Sidebar tab/type/control registration. No DSH installation files are patched.
 
-PDF.js (Apache-2.0), ExcelJS (MIT), SheetJS CE (Apache-2.0), FortuneSheet (MIT),
+CodeMirror (MIT), PDF.js (Apache-2.0), ExcelJS (MIT), SheetJS CE (Apache-2.0), FortuneSheet (MIT),
 PapaParse (MIT), YAML and DOMPurify retain their upstream bundled license notices
-inside the copied PDF, Excel, frontmatter and preview artifacts. Transitive license
+inside the copied source preview, PDF, Excel, frontmatter and preview artifacts. Transitive license
 notices for locally bundled dependencies are collected in THIRD_PARTY_LICENSES.txt.
 
 ## super-json-editor

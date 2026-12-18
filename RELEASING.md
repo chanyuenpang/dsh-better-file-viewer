@@ -4,14 +4,14 @@
 
 ## 1. 当前发布方式与参考
 
-截至 2026-11-19，本项目的发布基线（GitHub 历史发行仍为 0.1.12，npm 前版为 0.1.20，本次候选为 0.1.21）：
+0.1.23 发布基线（前版 GitHub 和 npm 均为 0.1.22）：
 
 | 项目 | 当前约定 |
 | --- | --- |
-| 包与版本 | `dsh-better-file-viewer`，当前版本见 [package.json](<package.json>)；本次候选为 0.1.21 |
+| 包与版本 | `dsh-better-file-viewer`，当前版本见 [package.json](<package.json>) |
 | 主分发渠道 | npm 预构建包；历史 GitHub tgz 继续保留，安装方式见 [README](<README.md>) |
 | npm | `private: false`，publishConfig 固定官方 registry、public 和 latest；必须上传已经审计的 tgz，`npm publish` 成功即完成本次发布；registry 可见与下载可用可能延迟几十分钟，另行记录，不作为完成门禁 |
-| 运行基线 | Node >=24；当前固定 DSH 基线为 0.2.2-rc.5；声明的 engines 范围不等于该范围内每个版本都已实测 |
+| 运行基线 | DSH 0.3.0-rc.4，宿主要求 Node ^24.22.3 或 >=26.13.1 |
 | 依赖 | 已有 [pnpm-lock.yaml](<pnpm-lock.yaml>)；packageManager 已固定 pnpm 11.28.5，发布记录仍须保存实际版本 |
 | 构建与测试 | 提供 `build`、`test`、`vendor`、`test:host-contracts` scripts；尚无本仓库的自动发布 CI |
 | 集成形态 | 官方侧栏 `files` extension 与单例文件浏览器，不注册中央「文件」视图；按需纯内容标签；`changes-review` 保持原生，不改写 DSH 方法 |
@@ -49,12 +49,14 @@ function Invoke-ReleaseStep([scriptblock]$Step) {
 Invoke-ReleaseStep { node --version }
 Invoke-ReleaseStep { pnpm --version }
 Invoke-ReleaseStep { pnpm install --frozen-lockfile --ignore-scripts }
+Invoke-ReleaseStep { pnpm run vendor }
 Invoke-ReleaseStep { pnpm run build }
 Invoke-ReleaseStep { pnpm test }
+Invoke-ReleaseStep { pnpm run test:host-contracts }
 ```
 
 - 构建必须在测试之前完成，避免发行检查读到旧产物。以当次测试结果为准；0.1.12 的历史基线为 94 项通过，不把 94 写成后续版本的固定成功条件。
-- [构建脚本](<scripts/build.mjs>)生成主入口、三个懒加载 chunk 和依赖许可证，并检查无私有 Harness UI 模块导入、不改写侧栏服务方法；插件自身通过官方类型注册和公开标签操作接入；[隔离适配](<scripts/fork-preview.mjs>)及[链接收集适配](<scripts/native-link-collector.mjs>)的固定上游锚点变更会使构建失败，不能移除断言硬过关。
+- [构建脚本](<scripts/build.mjs>)生成主入口、四个懒加载 chunk 和依赖许可证，并检查无私有 Harness UI 模块导入、不改写侧栏服务方法；插件自身通过官方类型注册和公开标签操作接入；[隔离适配](<scripts/fork-preview.mjs>)及[链接收集适配](<scripts/native-link-collector.mjs>)的固定上游锚点变更会使构建失败，不能移除断言硬过关。
 - `pnpm run vendor` 会联网下载并写入 vendor，并非只读检查；仅在需要恢复/有意更新快照时使用。其 [脚本](<scripts/fetch-vendor.mjs>)校验固定版本 tgz 的 SHA-512。编辑器快照更新使用 [快照脚本](<scripts/snapshot-editor.mjs>)，另行审查来源、授权和文件哈希。
 - 先完成所需源码、版本、文档和生成产物的提交，再记录候选的 source commit。打包与验收后若修改任何包内文件，必须重新执行相关门禁，产生新候选并重新验收。
 
@@ -99,6 +101,7 @@ package/client.js
 package/client.pdf.js
 package/client.excel.js
 package/client.frontmatter-fields.js
+package/client.source-preview.js
 package/cordis.patch.yml
 package/locale/en.json
 package/locale/zh.json
@@ -115,7 +118,7 @@ package/THIRD_PARTY_LICENSES.txt
 ## 5. 验收的是这份 tgz，不是可变工作区
 
 1. 在独立测试 Profile/存储中通过插件管理器安装 **$Package 指定的 tgz**。自动化 Agent 可用 `plugin_manager install_bundle` 并读取 `application`、`warnings`，但工具只操作**当前 Harness Profile**，不能通过参数切换测试 Profile；仅当当前实例已是测试环境时使用。否则先准备经授权的隔离实例/指定 Profile 安装入口，不要误装进真实 Profile，也不要手改其依赖清单或补丁。
-2. 验证导出的标题、图标、语言资源和「文件」会话视图；真实运行时 `BetterFilesDiagnostics.snapshot` 的 build 必须等于候选版本。先发现 Inspect Provider，再查询；不要把 Inspect 当业务导航 API。
+2. 验证导出的标题、图标、语言资源和「文件」侧栏页；真实运行时 `BetterFilesDiagnostics.snapshot` 的 build 必须等于候选版本。先发现 Inspect Provider，再查询；不要把 Inspect 当业务导航 API。
 3. 若管理器要求刷新/重启，明确记录并由用户决定何时执行；不另起服务器冒充更新了现有 GUI。至少做一次目标宿主的干净安装/启动检查，记录确切 DSH 版本。不要绕过版本检查或降低包管理器默认保护。
 4. 人工或授权浏览器实测下列清单。测试工程使用无敏感信息的夹具，不把真实会话详情附到公共 Release。
 5. 保留前一个可用包、SHA、安装目标及回退方法；测试结束清理自己创建的临时进程/监听，不动真实 DSH 进程。
@@ -173,7 +176,7 @@ if ((Get-FileHash -LiteralPath $DownloadedPackage -Algorithm SHA256).Hash.ToLowe
 
 维护者明确要求将当前最新版发布到 npm，原包名保持 `dsh-better-file-viewer`，公开访问、正式版本使用 `latest`。第三方公开再分发许可见第 2 节；保留 Node >=24 与 rc3 宿主边界。React 和宿主模块由 DSH Client loader 提供，不新增会触发 npm 自动安装的宿主 peer；构建依赖仅留在 devDependencies。鉴权复用维护者已有 npm 登录，不保存凭据到仓库。发布前必须核对账号及远程版本；权限或网络错误不能当成版本不存在。
 
-本次仅发布 npm，不自动创建 GitHub Release、推送 tag、更新市场或安装真实 Profile。发布候选的静态安装检查与真实宿主验收分别记录；既有 0.1.20 本地链接版的用户反馈和路由核验不冒充本次 tgz 的干净安装/冷启动验收，未测项保留披露。
+各渠道独立授权并分别记录；开发链接版不能替代本次 tgz 的干净安装/冷启动验收，未测项保留披露。
 
 ```powershell
 if ($Manifest.private) { throw '当前包为 private，不允许 npm 发布。' }

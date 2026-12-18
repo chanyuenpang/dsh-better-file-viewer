@@ -1,9 +1,8 @@
-# claw-kit
-.claw/*
-!.claw/project.json
-!.claw/truth/
-!.claw/truth/**
-.claw/project-override.json
+.claw/
+.agents/
+.claude/
+.release-candidates/
+/vendor/dsh/
 node_modules/
 vendor/**/upstream.tgz
 .build/

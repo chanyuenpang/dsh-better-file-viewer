@@ -2646,7 +2646,7 @@ const forkPrimitives={};var module = {
 			let commentSep = "";
 			let hasNewline = false;
 			let reqSpace = false;
-			let occurrence = null;
+			let tab = null;
 			let anchor = null;
 			let tag = null;
 			let newlineAfterProp = null;
@@ -2658,13 +2658,13 @@ const forkPrimitives={};var module = {
 					if (token.type !== "space" && token.type !== "newline" && token.type !== "comma") onError(token.offset, "MISSING_CHAR", "Tags and anchors must be separated from the next token by white space");
 					reqSpace = false;
 				}
-				if (occurrence) {
-					if (atNewline && token.type !== "comment" && token.type !== "newline") onError(occurrence, "TAB_AS_INDENT", "Tabs are not allowed as indentation");
-					occurrence = null;
+				if (tab) {
+					if (atNewline && token.type !== "comment" && token.type !== "newline") onError(tab, "TAB_AS_INDENT", "Tabs are not allowed as indentation");
+					tab = null;
 				}
 				switch (token.type) {
 					case "space":
-						if (!flow && (indicator !== "doc-start" || next?.type !== "flow-collection") && token.source.includes("\t")) occurrence = token;
+						if (!flow && (indicator !== "doc-start" || next?.type !== "flow-collection") && token.source.includes("\t")) tab = token;
 						hasSpace = true;
 						break;
 					case "comment":
@@ -2726,7 +2726,7 @@ const forkPrimitives={};var module = {
 			const last = tokens[tokens.length - 1];
 			const end = last ? last.offset + last.source.length : offset;
 			if (reqSpace && next && next.type !== "space" && next.type !== "newline" && next.type !== "comma" && (next.type !== "scalar" || next.source !== "")) onError(next.offset, "MISSING_CHAR", "Tags and anchors must be separated from the next token by white space");
-			if (occurrence && (atNewline && occurrence.indent <= parentIndent || next?.type === "block-map" || next?.type === "block-seq")) onError(occurrence, "TAB_AS_INDENT", "Tabs are not allowed as indentation");
+			if (tab && (atNewline && tab.indent <= parentIndent || next?.type === "block-map" || next?.type === "block-seq")) onError(tab, "TAB_AS_INDENT", "Tabs are not allowed as indentation");
 			return {
 				comma,
 				found,
@@ -3307,7 +3307,7 @@ const forkPrimitives={};var module = {
 			let badChar = "";
 			switch (source[0]) {
 				case "\t":
-					badChar = "a occurrence character";
+					badChar = "a tab character";
 					break;
 				case ",":
 					badChar = "flow indicator character ,";
@@ -5268,15 +5268,6 @@ const forkPrimitives={};var module = {
 			}
 			return doc;
 		}
-		const css = ".bfv-y2eVsa_fields{grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0;display:grid}.bfv-y2eVsa_field{display:contents}.bfv-y2eVsa_key{color:var(--dsw-alias-label-secondary);font-family:var(--ds-font-family-code)}.bfv-y2eVsa_value,.bfv-y2eVsa_block{margin:0}.bfv-y2eVsa_block{font-family:var(--ds-font-family-code)}";
-		const tagId = "dsh-better-file-viewer/frontmatter-fields.module.css";
-		if (typeof document !== "undefined" && document.querySelector("style[data-plugin-css=" + JSON.stringify(tagId) + "]") === null) {
-			const tag = document.createElement("style");
-			tag.dataset.plugin = "dsh-better-file-viewer";
-			tag.dataset.pluginCss = tagId;
-			tag.textContent = css;
-			document.head.appendChild(tag);
-		}
 		var frontmatter_fields_module_css_default = {
 			"block": "bfv-y2eVsa_block",
 			"field": "bfv-y2eVsa_field",
@@ -5328,5 +5319,12 @@ const forkPrimitives={};var module = {
 		}
 		exports.FrontmatterFields = FrontmatterFields;
 		return module.exports;
-}
+},
+	meta: () => ({
+		stylesheets: {
+			"src/client/markdown/frontmatter-fields.module.css": {
+				text: context => ".bfv-y2eVsa_fields{grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0;display:grid}.bfv-y2eVsa_field{display:contents}.bfv-y2eVsa_key{color:var(--dsw-alias-label-secondary);font-family:var(--ds-font-family-code)}.bfv-y2eVsa_value,.bfv-y2eVsa_block{margin:0}.bfv-y2eVsa_block{font-family:var(--ds-font-family-code)}"
+			}
+		}
+	})
 });

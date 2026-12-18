@@ -1,6 +1,6 @@
 // Read-only, bounded diagnostics for this plugin's own view. No global click
 // interception, sidebar writes, conversation text or file contents are collected.
-export const DIAGNOSTIC_BUILD='0.1.12';
+export const DIAGNOSTIC_BUILD='0.1.23';
 function safe(value,depth=0){
   if(value===null||typeof value==='boolean'||typeof value==='number')return value;
   if(typeof value==='string'){
@@ -13,6 +13,15 @@ function safe(value,depth=0){
   if(Array.isArray(value))return value.slice(0,10).map(v=>safe(v,depth+1));
   if(typeof value==='object')return Object.fromEntries(Object.entries(value).slice(0,20).map(([k,v])=>[k,/token|secret|password|credential/i.test(k)?'[redacted]':safe(v,depth+1)]));
   return `[${typeof value}]`;
+}
+// Geometry/visibility only: never read text, file bodies, URL queries or storage.
+export function sidebarPresentation(sidebar,doc=globalThis.document){
+  if(!doc?.querySelectorAll)return null;
+  const view=doc.defaultView,frame=doc.querySelector?.('[data-rightbar-collapsed], [data-rightbar-fullscreen]');
+  const box=node=>{const rect=node.getBoundingClientRect(),style=view?.getComputedStyle(node);return {width:Math.round(rect.width),height:Math.round(rect.height),x:Math.round(rect.x),y:Math.round(rect.y),display:style?.display,visibility:style?.visibility,hiddenAncestor:!!node.closest('[hidden]')};};
+  return {origin:view?.location?.origin,viewport:{width:view?.innerWidth,height:view?.innerHeight},mountedSession:sidebar.mounted.getSnapshot(),expanded:sidebar.isExpanded(),frame:frame?{...box(frame),columns:view?.getComputedStyle(frame).gridTemplateColumns}:null,
+    ...Object.fromEntries([...doc.querySelectorAll('[data-sidebar-right-panel]')].slice(0,4).map((node,index)=>[`panel${index}`,{sessionId:node.getAttribute('data-sidebar-right-session'),mode:node.getAttribute('data-sidebar-right-panel'),open:node.hasAttribute('data-sidebar-right-open'),...box(node),panes:[...node.querySelectorAll('[data-dockkit-host]')].slice(0,3).map(pane=>JSON.stringify({host:pane.getAttribute('data-dockkit-host'),...box(pane)})).join('; ')}])),
+    ...Object.fromEntries([...doc.querySelectorAll('[data-sidebar-right-expand]')].slice(0,4).map((node,index)=>[`expandButton${index}`,{disabled:node.disabled,...box(node)}]))};
 }
 export function createDiagnostics(runtime){
   const sessions=new Map();let sequence=0,lastImageClick=null;const recentImageClicks=[];
@@ -27,7 +36,7 @@ export function createDiagnostics(runtime){
     // Keep only the most recently observed 16 sessions; no persistence.
     if(sessions.size>16)sessions.delete(sessions.keys().next().value);
   }
-  function snapshot(sessionId){return {build:DIAGNOSTIC_BUILD,sessionId,observed:sessions.has(sessionId),observedSessions:[...sessions.keys()],lastImageClick,recentImageClicks:[...recentImageClicks],...(runtime?{runtime:safe(runtime)}:{}),...(sessions.get(sessionId)||{state:null,events:[]})};}
+  function snapshot(sessionId){return {build:DIAGNOSTIC_BUILD,sessionId,initializationError:typeof window!=='undefined'&&window.__betterFilesInitializationError||null,observed:sessions.has(sessionId),observedSessions:[...sessions.keys()],lastImageClick,recentImageClicks:[...recentImageClicks],...(runtime?{runtime:safe(runtime)}:{}),...(sessions.get(sessionId)||{state:null,events:[]})};}
   return {record,snapshot};
 }
 export function registerDiagnostics(ctx,diagnostics){

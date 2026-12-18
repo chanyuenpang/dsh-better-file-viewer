@@ -1,4 +1,4 @@
-// Pinned ConversationContent/DefaultConversationViews DOM contract (DSH 0.2.2-rc.1).
+// Pinned ConversationContent/DefaultConversationViews DOM contract (DSH 0.3.0-rc.4).
 // Direct-child guards apply only to the occurrence that renders our own View root;
 // embedded Conversations or a different selected View cannot hide another composer.
 export const FILE_VIEW_ROOT = '.bfv-view';

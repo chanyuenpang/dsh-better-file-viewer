@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {source as upstream} from './native-primitives.mjs';
 import {localImageFilePath,imageSourceKind} from '../src/chat-image-source.mjs';
 const base='http://127.0.0.1:36264/';
 test('authenticated local image URL preserves the exact decoded native path',()=>{
@@ -22,12 +23,13 @@ test('blob/data/external images are only classified, never mapped to filesystem 
  }
 });
 test('pinned inline images have an image button and localized title, not a file-path title',async()=>{
- const raw=await readFile(new URL('../vendor/dsh/dsh-client-ui-primitives/package/lib/index.js',import.meta.url),'utf8');
- const code=raw.slice(raw.indexOf('function LoadedMarkdownImage('),raw.indexOf('function referenceSuffix('));
- assert.match(code,/markdownCss\.imageButton/);assert.match(code,/title: preview.labels.open/);assert.match(code,/setOpen\(true\)/);assert.match(code,/children: img/);
+  const code=upstream.slice(upstream.indexOf('function LoadedMarkdownImage('),upstream.indexOf('function referenceSuffix('));
+  assert.match(code,/import_MarkdownText\.default\.imageButton/);assert.match(code,/title: preview.labels.open/);assert.match(code,/setOpen\(true\)/);assert.match(code,/children: img/);
 });
 test('image diagnostics record metadata only and keep the observer non-interfering',async()=>{
  const code=await readFile(new URL('../src/file-click-bridge.mjs',import.meta.url),'utf8');
  assert.match(code,/'chat-image-click'/);assert.match(code,/localPath:localImageFilePath\(src,document.baseURI\)/);
- assert.doesNotMatch(code,/getAttribute\(['"]alt|getAttribute\(['"]aria-label|outerHTML|innerHTML|textContent|\.preventDefault\(|\.stopPropagation\(/);
+ assert.doesNotMatch(code,/getAttribute\(['"]alt|getAttribute\(['"]aria-label|outerHTML|innerHTML|textContent/);
+ const probe=code.slice(code.indexOf('if(!facts.inComposer&&!facts.inFilesView&&imageCandidate)'),code.indexOf('if(canCapture(facts)'));
+ assert.doesNotMatch(probe,/\.preventDefault\(|\.stopPropagation\(|\.stopImmediatePropagation\(/);
 });

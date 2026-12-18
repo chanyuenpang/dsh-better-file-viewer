@@ -28,6 +28,11 @@ test('one compact toolbar replaces duplicate path/root/JSON label rows without r
  assert.match(source,/<JsonPreview files=\{files\}/);
  assert.equal(declarations('.bfv-toolbar')['min-height'],'34px');
 });
+test('toolbar wraps to its own container width, not only the window media query',()=>{
+ assert.equal(declarations('.bfv-toolbar')['flex-wrap'],'wrap');
+ assert.equal(declarations('.bfv-toolbar')['align-items'],'center');
+ assert.equal(declarations('.bfv-toolbar')['min-height'],'34px');
+});
 test('toolbar artwork is local currentColor SVG with four distinct layout dividers',async()=>{
  const icons=await readFile(new URL('src/icons.jsx',root),'utf8');
  assert.match(icons,/stroke="currentColor"/);assert.match(icons,/aria-hidden="true" focusable="false"/);
