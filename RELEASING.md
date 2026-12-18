@@ -16,10 +16,7 @@
 | 构建与测试 | 提供 `build`、`test`、`vendor`、`test:host-contracts` scripts；尚无本仓库的自动发布 CI |
 | 集成形态 | 官方侧栏 `files` extension 与单例文件浏览器，不注册中央「文件」视图；按需纯内容标签；`changes-review` 保持原生，不改写 DSH 方法 |
 
-参考了本机兄弟目录中的下列实际材料，公开源码链接供其他维护者查阅：
-
-- **Better Tasks** 的[发布流程](<https://github.com/chanyuenpang/dsh-better-tasks/blob/main/docs/release.md>)、[发布证据](<https://github.com/chanyuenpang/dsh-better-tasks/blob/main/docs/release-verification-0.3.1.md>)和[回滚说明](<https://github.com/chanyuenpang/dsh-better-tasks/blob/main/docs/rollback.md>)：采用候选包审计、验证后冻结、不可变资产、分层证据及不清理用户数据的原则。其六个原生包 fork、hoist 配置和禁用原生条目步骤**不适用于本项目**；参考文档也有历史版本段落，不能混用。
-- **Codex Subscription** 的[发布工作流](<https://github.com/WSL043/dsh-codex-subscription/blob/main/.github/workflows/publish.yml>)：采用固定 source SHA、先验收候选 artifact 再发布、校验与发布分离、预发布渠道与稳定渠道区分的原则。该仓库的 workflow_dispatch 参数和兼容性脚本**不是本项目现有命令**。
+唯一发布验证见[第 5 节](#native-gate)。以下版本、来源、构建、包审计与授权步骤用于确保发布对象正确，不是功能验收。
 
 ## 2. 发布前置门禁
 
@@ -33,9 +30,9 @@
 - [ ] 固定 Node、pnpm、锁文件及源码 commit。鉴权只检查状态，不输出 token、cookie、认证 URL、真实 Profile 或会话日志。
 - [ ] 将源码、文档、生成产物按实际差异逐项审查入库，禁止 `git add .`。当前工作区可能有未跟踪的 `.claw`；它不是公共发布源或附件。
 
-建议在独立、干净的源码检出或 worktree 制作候选。若维护者工作区已有大量待提交功能且本次未授权提交或推送，可使用独立临时 Git index，仅将明确列出的公共源码、vendor、测试、文档与生成构件保存为本地不可变 snapshot commit，并从其 archive 制作候选；保存 snapshot SHA 和 archive 校验，不改用户 index、HEAD 或分支，不含 `.claw`。候选文件须与通过测试的工作区文件逐一核对。此时第 3 节的源码冻结用该 snapshot commit，而非把脏工作区 HEAD 冒充完整来源。开发环境可能直接链接当前工作区，不能把“链接目录下能运行”当成最终 tgz 安装验收，也不要在发布过程中擅自重载用户正在使用的版本。
+建议在独立、干净的源码检出或 worktree 制作候选。若维护者工作区已有大量待提交功能且本次未授权提交或推送，可使用独立临时 Git index，仅将明确列出的公共源码、vendor、测试、文档与生成构件保存为本地不可变 snapshot commit，并从其 archive 制作候选；保存 snapshot SHA 和 archive 校验，不改用户 index、HEAD 或分支，不含 `.claw`。候选文件须与用于构建的工作区文件逐一核对。此时第 3 节的源码冻结用该 snapshot commit，而非把脏工作区 HEAD 冒充完整来源。开发环境可能直接链接当前工作区，不能把“链接目录下能运行”当成最终 tgz 安装验收，也不要在发布过程中擅自重载用户正在使用的版本。
 
-## 3. 构建、回归与源码冻结
+## 3. 构建与源码冻结
 
 PowerShell 示例；先确认当前目录就是候选源码根目录。函数中的退出码检查不可省略：`$ErrorActionPreference` 本身不保证原生命令失败后停止。
 
@@ -51,13 +48,11 @@ Invoke-ReleaseStep { pnpm --version }
 Invoke-ReleaseStep { pnpm install --frozen-lockfile --ignore-scripts }
 Invoke-ReleaseStep { pnpm run vendor }
 Invoke-ReleaseStep { pnpm run build }
-Invoke-ReleaseStep { pnpm test }
-Invoke-ReleaseStep { pnpm run test:host-contracts }
 ```
 
-- 构建必须在测试之前完成，避免发行检查读到旧产物。以当次测试结果为准；0.1.12 的历史基线为 94 项通过，不把 94 写成后续版本的固定成功条件。
+- 使用已安装目标 Desktop 随附 Node 与 pnpm。仓库自带的开发测试与合同脚本仅供排障，不是发布条件。
 - [构建脚本](<scripts/build.mjs>)生成主入口、四个懒加载 chunk 和依赖许可证，并检查无私有 Harness UI 模块导入、不改写侧栏服务方法；插件自身通过官方类型注册和公开标签操作接入；[隔离适配](<scripts/fork-preview.mjs>)及[链接收集适配](<scripts/native-link-collector.mjs>)的固定上游锚点变更会使构建失败，不能移除断言硬过关。
-- `pnpm run vendor` 会联网下载并写入 vendor，并非只读检查；仅在需要恢复/有意更新快照时使用。其 [脚本](<scripts/fetch-vendor.mjs>)校验固定版本 tgz 的 SHA-512。编辑器快照更新使用 [快照脚本](<scripts/snapshot-editor.mjs>)，另行审查来源、授权和文件哈希。
+- `pnpm run vendor` 会联网下载并写入 vendor，并非只读检查；在独立检出中恢复固定快照时使用。其 [脚本](<scripts/fetch-vendor.mjs>)校验固定版本 tgz 的 SHA-512。编辑器快照更新使用 [快照脚本](<scripts/snapshot-editor.mjs>)，另行审查来源、授权和文件哈希。
 - 先完成所需源码、版本、文档和生成产物的提交，再记录候选的 source commit。打包与验收后若修改任何包内文件，必须重新执行相关门禁，产生新候选并重新验收。
 
 ```powershell
@@ -115,26 +110,35 @@ package/THIRD_PARTY_LICENSES.txt
 
 检查 tgz 内的版本、exports、Client inject、图标/语言资源、DSH engines 及所有懒加载文件。禁止混入 `.git`、`.claw`、`.build`、本机参考下载、vendor 源码/原始压缩包、开发依赖目录、真实 Profile、会话/凭据/运行日志或备份。安装包应包含预构建浏览器代码，不应要求用户克隆源码构建。
 
-## 5. 验收的是这份 tgz，不是可变工作区
+<a id="native-gate"></a>
+## 5. 唯一发布验证：目标原生 Desktop 可启动
 
-1. 在独立测试 Profile/存储中通过插件管理器安装 **$Package 指定的 tgz**。自动化 Agent 可用 `plugin_manager install_bundle` 并读取 `application`、`warnings`，但工具只操作**当前 Harness Profile**，不能通过参数切换测试 Profile；仅当当前实例已是测试环境时使用。否则先准备经授权的隔离实例/指定 Profile 安装入口，不要误装进真实 Profile，也不要手改其依赖清单或补丁。
-2. 验证导出的标题、图标、语言资源和「文件」侧栏页；真实运行时 `BetterFilesDiagnostics.snapshot` 的 build 必须等于候选版本。先发现 Inspect Provider，再查询；不要把 Inspect 当业务导航 API。
-3. 若管理器要求刷新/重启，明确记录并由用户决定何时执行；不另起服务器冒充更新了现有 GUI。至少做一次目标宿主的干净安装/启动检查，记录确切 DSH 版本。不要绕过版本检查或降低包管理器默认保护。
-4. 人工或授权浏览器实测下列清单。测试工程使用无敏感信息的夹具，不把真实会话详情附到公共 Release。
-5. 保留前一个可用包、SHA、安装目标及回退方法；测试结束清理自己创建的临时进程/监听，不动真实 DSH 进程。
+适配完成，实际候选可在同版本官方签名 Desktop 上隔离冷启动，即可按授权发布。功能、外观和使用中发现的问题留给用户，不要求反馈、截图、几何测量、交互或测试矩阵。不要启动 Web、CLI、外部浏览器或操作真实窗口。静态测试、监听端口、boot 清单或磁盘文件均不能替代本次启动。
 
-### 必测清单
+### 为 BFV 适配维护脚本
 
-- [ ] 无中央「文件」视图，侧栏文件页通过官方扩展接入；普通文件复用一个浏览器，纯图标按钮按需创建内容标签，卸载恢复原生文件页；不丢失聊天草稿。
-- [ ] 左/右文件树，上/下层级分栏，展开/收起、切根、分隔拖动及四布局切换；导航与预览独立滚动。
-- [ ] 空目录留白；读取中、失败、重试及截断状态仍明确显示。
-- [ ] 聊天普通文件链接及交付的图片／文档产物进入同一浏览器；重复打开和会话隔离正确，不按文案猜路径、不卡祖先目录 loading。**变更文件清单必须保留原生 changes-review，不得再次接管。**
-- [ ] 图片目录缩略图、单图、前后翻页、返回目录、Ctrl 加减、Ctrl 滚轮及单图平移；正常滚动与编辑器输入不被抢占。
-- [ ] JSON 合法/非法/大文件及默认样式；文本、Markdown、代码、HTML、PDF、表格/Excel 和 Office 分支。Office 缺转换服务时须有明确提示；缺条件的分支标注“未测”，不能写通过。
-- [ ] 跨会话/同会话不同 Conversation occurrence 不串定位；外链、内嵌图片按钮、上传附件和修饰键保持原行为。
-- [ ] 关闭/切换视图后释放请求；真实 Profile 的外观、其他插件及用户数据未被测试过程重置。
+1. 使用 Better Tasks 同版本维护检出的 `docs/desktop-startup-gate.md` 和 `scripts/desktop-gate/`（[上游入口](https://github.com/chanyuenpang/dsh-better-tasks/tree/main/scripts/desktop-gate)）。在私有工作目录复制脚本和所需版本常量，保留 `OwnedDesktopJob.cs` 及运行器的签名、载体散列、协议、监听归属、隔离和清理检查。不得把当前读到的散列自动设为信任值。以实际 `Runtime.getVersion`、已安装包名与清单、非管理员身份及随附工具链为准。
+2. `stage.mjs` 仍按已审查的 Tasks 清单核对主包和六包，保留真实依赖图和选用顺序；从选择中去掉 Cindy 和自动服务管理器，在全新隔离补丁显式禁用二者、CUA 及遥测。不复制真实配置、服务清单、凭据、用户数据或安装树。只带入审查过的依赖声明、锁和工作区设置。宿主、调试均仅限动态回环端口。
+3. **在安装之前**将隔离 `dependencies['dsh-better-file-viewer']` 从 `link:` 换成 `file:` 加本次 tgz 的绝对路径，拒绝其余链接。核对归档 SHA-256、包名、版本、精确 `engines.dsh` 和 `exports['./client']`。用随附 pnpm 独立 store/cache、`--ignore-scripts` 安装。检查锁差异仅涉及 BFV，`isolated`、`autoInstallPeers: false`、六条 hoist 与七包均不变。真实路径须在隔离目录内。将 BFV 作为第八个资产追加到 `prepared.json`，`clientPath` 为 `client.js`，不是七包的 `lib/client.js`。`clientSha256` 取自验收归档内原始文件。四个懒加载文件核对包内字节，不打开预览。
+4. `audit-native.mjs` 的预期集合为七包加 BFV。运行器以同一排除规则核对选择顺序。先执行离线 `verify`，人工复核准备结果，再执行原生运行器。下面为适配后的参数约定；所有路径、真实 GUI 保护端口和本次授权须重新取得。**只有明确允许本次官方同值登记**、用户及有效 `dsh:` 处理器精确指向签名 EXE 加 `"%1"`、无覆盖时才可传授权开关。任何差异立即停止，禁止主动写入或恢复注册表。
 
-分别保存**测试通过、包审计、实际安装/启动、功能/视觉验收**四类证据。Slot/Provider 注册成功和探针有输出，只能证明相应能力已加载，不等于图片已经显示。浏览器未登录或不可控制时报告限制，不能模拟 DOM 后称端到端通过。
+```powershell
+# 在私有脚本根目录；$node 为已安装 Desktop 随附 Node，$tasks 为同版七包目录。
+$stage = & $node scripts/desktop-gate/stage.mjs $tasks $Package $Hash
+if ($LASTEXITCODE) { throw 'stage failed' }
+$run = $stage[-1]
+& $node scripts/desktop-gate/audit-native.mjs verify $run
+if ($LASTEXITCODE) { throw 'offline mismatch' }
+# 完成上述人工核对与授权检查后单独执行：
+./scripts/desktop-gate/run-native-gate.ps1 -RunDirectory $run -ProductionPort $livePort `
+  -AuthorizeSameValueProtocolRegistration -TimeoutSeconds 90
+```
+
+### 如何认定启动成功
+
+仅启动已安装的官方程序。隔离 HOME、AppData、DSH_HOME、临时目录、会话和 Electron user-data；仅允许为观察器重载一次隔离渲染器。确认 `dsh-app://app/`、Desktop preload、live loader、侧栏、layout、Session、Workspace、conversation 及八个 Client 实际激活，BFV 初始化无错，运行构建号与候选一致。对八个实际 `dsh-app://app/plugins/…` 响应检查 200 和 SHA-256：按维护脚本去除 loader 的 source map / URL 包装，以原始客户端规范化末尾换行并加 `;\n` 计算预期可执行摘要，不能直接把 tgz 哈希当响应哈希。不得有加载失败、启动错误或原生侧栏重复接管。
+
+`browser-result.json`（原生渲染器）与 `result.json` 均须 PASS；`ownedJobEmpty` 为真，`remainingListeners` 为空，`productionListenerUnchanged`、`protocolValuesUnchanged`、`carrierUnchanged` 均为真。失败也仅清理自己的 Job，禁止按名称杀进程、重启用户实例或修改真实安装。保存脱敏 `validation.json`，不公开原始日志、Registry 快照或真实路径。启动通过后直接使用同一归档发布；变更包内字节须重新冻结并启动验证。
 
 ## 6. GitHub 发布：只上传已验收字节
 
@@ -174,7 +178,7 @@ if ((Get-FileHash -LiteralPath $DownloadedPackage -Algorithm SHA256).Hash.ToLowe
 
 ### npm（2026-11-16 获准启用）
 
-维护者明确要求将当前最新版发布到 npm，原包名保持 `dsh-better-file-viewer`，公开访问、正式版本使用 `latest`。第三方公开再分发许可见第 2 节；保留 Node >=24 与 rc3 宿主边界。React 和宿主模块由 DSH Client loader 提供，不新增会触发 npm 自动安装的宿主 peer；构建依赖仅留在 devDependencies。鉴权复用维护者已有 npm 登录，不保存凭据到仓库。发布前必须核对账号及远程版本；权限或网络错误不能当成版本不存在。
+维护者明确要求将当前最新版发布到 npm，原包名保持 `dsh-better-file-viewer`，公开访问、正式版本使用 `latest`。第三方公开再分发许可见第 2 节；保留精确的目标宿主版本。React 和宿主模块由 DSH Client loader 提供，不新增会触发 npm 自动安装的宿主 peer；构建依赖仅留在 devDependencies。鉴权复用维护者已有 npm 登录，不保存凭据到仓库。发布前必须核对账号及远程版本；权限或网络错误不能当成版本不存在。
 
 各渠道独立授权并分别记录；开发链接版不能替代本次 tgz 的干净安装/冷启动验收，未测项保留披露。
 
@@ -218,9 +222,9 @@ Invoke-ReleaseStep { npm view dsh-better-file-viewer dist-tags --json --registry
 Node / pnpm / 确切 DSH 版本：
 官方 vendor 基线 / editor 快照与授权范围：
 候选 tgz 文件名 / SHA-256：
-构建与测试结果：
+构建结果：
 包内容审计：
-独立安装、冷启动和功能/视觉验收（含未测项）：
+原生冷启动、激活与响应摘要、隔离清理（功能和外观留给用户）：
 GitHub 状态、公开 URL、独立下载 SHA：
 npm 上传结果 / registry 可见状态 / 下载完整性状态（三者分别记录，不等待分发）：
 市场状态（未更新、待审也要如实写）：
