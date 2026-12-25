@@ -232,3 +232,9 @@ npm 上传结果 / registry 可见状态 / 下载完整性状态（三者分别�
 ```
 
 最终只在对应证据齐备后使用“已发布”“已安装”“用户实测通过”等措辞。发布与升级真实 Profile 是两件事；发布成功不自动触发重装或重启。
+
+## 7. 0.1.23 的 npm 发布记录（2026-12-25）
+
+- npm 发布改由 `.github/workflows/publish.yml` 通过 GitHub Actions 可信发布（OIDC + provenance）完成：运行 [51779219040](https://github.com/chanyuenpang/dsh-better-file-viewer/actions/runs/51779219040)，在 `main` 的 `f645c8d` 上手动触发并选择发布，产物为 `+ dsh-better-file-viewer@0.1.23`。工作流跑了第 3–4 节的构建（vendor → build → 构建产物与提交逐字节一致 → `test` → `test:host-contracts`）。
+- **这一版没有做第 5 节的原生 Desktop 冷启动门禁**：维护者于 2026-12-25 决定直接发布，本文据此记录，不把该门禁记为已通过。GitHub Release `v0.1.23` 的附件早于本次（2026-12-18）发布，本次没有改动它。
+- registry：`dsh-better-file-viewer@0.1.23`，`latest`，integrity `sha512-mHZ3ViFEhG8vuVQjpDs/5XUhzZ2OWzGFDYJryjFAZk9Wc2fV1hxDSq6rIexEYU8u8sOUw5jMMIkJGoWHy+z8qg==`，shasum `7040fd212150907b1af3989e071ff40a8be442dc`，发布于 `2026-12-25T11:47:36Z`。从 registry 干净安装到新目录：16 个文件齐全，`index.js` 与 `client.js` 语法检查通过；未在 DSH 中加载验证。
