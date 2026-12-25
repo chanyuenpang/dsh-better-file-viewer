@@ -55,6 +55,13 @@ jobs:
 
       # The repository's release build and gates (RELEASING.md sections 3-4).
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      # The runner checks out with CRLF conversion; the committed bundles keep
+      # their own line endings and the build must reproduce them byte for byte.
+      - name: Keep committed line endings
+        run: |
+          git config core.autocrlf false
+          git config core.eol lf
+          git reset --hard --quiet
       - run: pnpm run vendor
       - run: pnpm run build
       - name: Built output must equal the committed files
