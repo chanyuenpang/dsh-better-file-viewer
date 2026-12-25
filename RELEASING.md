@@ -13,7 +13,7 @@
 | npm | `private: false`，publishConfig 固定官方 registry、public 和 latest；必须上传已经审计的 tgz，`npm publish` 成功即完成本次发布；registry 可见与下载可用可能延迟几十分钟，另行记录，不作为完成门禁 |
 | 运行基线 | DSH 0.3.0-rc.4，宿主要求 Node ^24.22.3 或 >=26.13.1 |
 | 依赖 | 已有 [pnpm-lock.yaml](<pnpm-lock.yaml>)；packageManager 已固定 pnpm 11.28.5，发布记录仍须保存实际版本 |
-| 构建与测试 | 提供 `build`、`test`、`vendor`、`test:host-contracts` scripts；尚无本仓库的自动发布 CI |
+| 构建与测试 | 提供 `build`、`test`、`vendor`、`test:host-contracts` scripts；`publish.yml` 在发布前自动跑完整构建与测试 |
 | 集成形态 | 官方侧栏 `files` extension 与单例文件浏览器，不注册中央「文件」视图；按需纯内容标签；`changes-review` 保持原生，不改写 DSH 方法 |
 
 唯一发布验证见[第 5 节](#native-gate)。以下版本、来源、构建、包审计与授权步骤用于确保发布对象正确，不是功能验收。
@@ -233,8 +233,41 @@ npm 上传结果 / registry 可见状态 / 下载完整性状态（三者分别�
 
 最终只在对应证据齐备后使用“已发布”“已安装”“用户实测通过”等措辞。发布与升级真实 Profile 是两件事；发布成功不自动触发重装或重启。
 
+## 6.1 npm 发布路径（2026-12-25 起）
+
+npm 发布走 GitHub Actions 可信发布（OIDC），不使用 npm token，也不要用本机 `npm publish`。workflow 为 `.github/workflows/publish.yml`，在 `main`：
+
+- 推送 `v<package.json version>` tag：先验证，再正式发布。**已有 tag 不要移动**（例如 `v0.1.23` 指向早于 workflow 的提交）；需要重发新版本时升版本号。
+- 手动运行（workflow_dispatch）：默认只验证；显式选 `publish=true` 才发布。
+
+发布前 workflow 跑的门禁：tag 与版本号一致 → `pnpm install --frozen-lockfile --ignore-scripts` → 关闭换行转换并恢复检出 → `pnpm run vendor` → `pnpm run build` → `git diff --exit-code`（构建产物必须与提交逐字节一致）→ `pnpm test` → `pnpm run test:host-contracts` → npm OIDC 预检 → `npm publish --provenance`。
+
+**发版步骤**：
+
+```bash
+# 1. 代码已提交在 main，版本号、DIAGNOSTIC_BUILD、变更说明已同步
+# 2. 只验证一次
+gh workflow run publish.yml --repo chanyuenpang/dsh-better-file-viewer --ref main -f publish=false
+gh run watch <run-id> --repo chanyuenpang/dsh-better-file-viewer
+# 3. 按第 5 节做原生 Desktop 冷启动门禁（是否必须见第 7 节的“待定”）
+# 4. 打 tag 正式发布
+git tag -a v<版本> -m "Release <版本>" && git push origin v<版本>
+#    或在 main 上手动运行并选 publish=true：
+#    gh workflow run publish.yml --repo chanyuenpang/dsh-better-file-viewer --ref main -f publish=true
+# 5. 等运行结束，日志里必须有 "+ dsh-better-file-viewer@<版本>"
+# 6. 核对 registry（约 12 MB 的包，发布后本例等了约 8 分钟才可见）
+npm view dsh-better-file-viewer dist-tags.latest dist.integrity
+# 7. 从 registry 干净安装一次：新目录里 npm install dsh-better-file-viewer@<版本>，核对入口与 chunk 文件齐全
+# 8. 按第 6 节更新 GitHub Release
+```
+
+**npm 可信发布连接的规矩**：连接为 GitHub Actions · `chanyuenpang/dsh-better-file-viewer` · `publish.yml`。新建后是 *Pending validation*，必须在页面给出的期限内（约两天）成功发一次，否则 *Expired*、CI 的 OIDC 交换被拒。在 npm 上新建、修改、删除连接每次都要账号本人过两步验证，**等页面回到包的 Settings 页并看到连接在列表里**才算存上。
+
+**本机 npm token 只是备用**：npm 已明示 2027 年 1 月起吊销绕过两步验证的 token，不要依赖它发版。
+
 ## 7. 0.1.23 的 npm 发布记录（2026-12-25）
 
 - npm 发布改由 `.github/workflows/publish.yml` 通过 GitHub Actions 可信发布（OIDC + provenance）完成：运行 [51779219040](https://github.com/chanyuenpang/dsh-better-file-viewer/actions/runs/51779219040)，在 `main` 的 `f645c8d` 上手动触发并选择发布，产物为 `+ dsh-better-file-viewer@0.1.23`。工作流跑了第 3–4 节的构建（vendor → build → 构建产物与提交逐字节一致 → `test` → `test:host-contracts`）。
 - **这一版没有做第 5 节的原生 Desktop 冷启动门禁**：维护者于 2026-12-25 决定直接发布，本文据此记录，不把该门禁记为已通过。GitHub Release `v0.1.23` 的附件早于本次（2026-12-18）发布，本次没有改动它。
+- **以后发版要不要补这项门禁：待定。** 补的话需要：从 Better Tasks 同版本检出复制 `scripts/desktop-gate/` 到私有目录并为本仓库适配（stage 清单加 BFV、隔离补丁里禁用 Cindy 与自动服务管理器等）、同版本的七包目录、签名的已安装 Desktop，以及“同值协议登记”授权；然后先跑离线 `verify`，再跑原生运行器，`result.json` 与 `browser-result.json` 都须 PASS。
 - registry：`dsh-better-file-viewer@0.1.23`，`latest`，integrity `sha512-mHZ3ViFEhG8vuVQjpDs/5XUhzZ2OWzGFDYJryjFAZk9Wc2fV1hxDSq6rIexEYU8u8sOUw5jMMIkJGoWHy+z8qg==`，shasum `7040fd212150907b1af3989e071ff40a8be442dc`，发布于 `2026-12-25T11:47:36Z`。从 registry 干净安装到新目录：16 个文件齐全，`index.js` 与 `client.js` 语法检查通过；未在 DSH 中加载验证。
