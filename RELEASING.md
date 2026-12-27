@@ -271,3 +271,11 @@ npm view dsh-better-file-viewer dist-tags.latest dist.integrity
 - **这一版没有做第 5 节的原生 Desktop 冷启动门禁**：维护者于 2026-12-25 决定直接发布，本文据此记录，不把该门禁记为已通过。GitHub Release `v0.1.23` 的附件早于本次（2026-12-18）发布，本次没有改动它。
 - **以后发版要不要补这项门禁：待定。** 补的话需要：从 Better Tasks 同版本检出复制 `scripts/desktop-gate/` 到私有目录并为本仓库适配（stage 清单加 BFV、隔离补丁里禁用 Cindy 与自动服务管理器等）、同版本的七包目录、签名的已安装 Desktop，以及“同值协议登记”授权；然后先跑离线 `verify`，再跑原生运行器，`result.json` 与 `browser-result.json` 都须 PASS。
 - registry：`dsh-better-file-viewer@0.1.23`，`latest`，integrity `sha512-mHZ3ViFEhG8vuVQjpDs/5XUhzZ2OWzGFDYJryjFAZk9Wc2fV1hxDSq6rIexEYU8u8sOUw5jMMIkJGoWHy+z8qg==`，shasum `7040fd212150907b1af3989e071ff40a8be442dc`，发布于 `2026-12-25T11:47:36Z`。从 registry 干净安装到新目录：16 个文件齐全，`index.js` 与 `client.js` 语法检查通过；未在 DSH 中加载验证。
+
+## 8. 0.1.24 的发布记录（2026-12-27）
+
+- **门禁已补做**：第 7 节“待定”的原生 Desktop 冷启动门禁在本次发版执行并通过，流程按第 5 节（Better Tasks 的 `scripts/desktop-gate/` 私有副本适配：Tasks 七包 + BFV 作为第八个资产，Cindy 与自动服务管理器显式禁用）。安装版 Desktop `0.3.0-rc.5`（`DeepSeek Harness.exe` `D7A480E6…`、`resources/app.asar` `DCBA596D…`，签名有效），随附 Node 24.22.3 / pnpm 11.28.5。候选 tgz SHA-256 `ef50e3aee92ba4ca1f220ebf5271d730bd7e4c6a8e42027820e85dc9a28392de`；运行 `run-20261227T100340Z-c16bbf`：渲染器 `dsh-app://app/`，105 个 Client 激活，8/8 实际响应摘要匹配，浏览器错误 0，Job 已空、残留监听 0，协议登记、真实监听与载体未变。198 项测试与 rc.5 宿主合同检查通过。
+- 源码：`09f7c8a`（main），annotated tag `v0.1.24`。基于 `cb0bd9e`（0.1.23 + 可信发布 workflow），与 12-25 离线候选相比只改了 README/RELEASING 的候选措辞；主入口与四个分块逐字节一致。
+- npm：tag 推送触发 [publish.yml 运行 52092332515](https://github.com/chanyuenpang/dsh-better-file-viewer/actions/runs/52092332515)，构建产物与提交逐字节一致，OIDC 交换成功，`+ dsh-better-file-viewer@0.1.24` 于 `2026-12-27T10:07:35Z`，provenance 已入 transparency log。registry 已可见：`latest` → `0.1.24`，integrity `sha512-dzWFNZXVgCL/72KZzOKdqv03PM1KZI0qvL+OwagB307OfAOxOr29Bj5PPLTbIMWRwTFejh0MVMc6B64ZOnGNZA==`，shasum `e974a48037d14b109de12d3a3a86b30b1f87645d`。从 registry 干净安装到新目录：16 个文件齐全，`client.js` 与门禁归档一致，入口语法检查通过（npm 包内 `package.json` 仅多出被 pnpm pack 剥离的 `packageManager` 字段）。
+- GitHub Release [`v0.1.24`](https://github.com/chanyuenpang/dsh-better-file-viewer/releases/tag/v0.1.24)：先 draft 上传同一 tgz 与 `SHA256SUMS.txt`，核对资产名与服务端 digest 后公开；匿名下载副本 SHA-256 与验收包一致（本机网络加速器无法连接 `release-assets.githubusercontent.com`，核验改用 DoH 解析的真实 IP 直连完成）。
+- 未执行：真实 Profile 升级或重启（另行授权）；功能与外观验收留给用户。
