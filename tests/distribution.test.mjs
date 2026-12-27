@@ -12,11 +12,11 @@ test('all exported metadata and browser artifacts exist',async()=>{
   assert.equal(manifest.dsh.bundle.patch,'./cordis.patch.yml');
   assert.ok((await stat(new URL('icon.svg',root))).size<256*1024);
 });
-test('rc.4 opt-in code viewer ships its lazy editor with the same build identity',async()=>{
+test('rc.5 opt-in code viewer ships its lazy editor with the same build identity',async()=>{
   const manifest=JSON.parse(await readFile(new URL('package.json',root),'utf8'));
   const {DIAGNOSTIC_BUILD}=await import('../src/diagnostics.mjs');
   assert.equal(manifest.version,DIAGNOSTIC_BUILD);
-  assert.equal(manifest.engines.dsh,'0.3.0-rc.4');
+  assert.equal(manifest.engines.dsh,'0.3.0-rc.5');
   assert.ok(manifest.files.includes('client*.js'));
   const source=await readFile(new URL('client.source-preview.js',root),'utf8');
   assert.match(source,/SourcePreview/);

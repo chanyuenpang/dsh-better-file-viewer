@@ -7,14 +7,14 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {canonicalUpstream,functionRange} from './upstream-source.mjs';
 import {sidebarDefinitions,ROUTE_KIND,CONTENT_KIND,SIDEBAR_ID} from '../src/sidebar.mjs';
-const root=fileURLToPath(new URL('../',import.meta.url)),version='0.3.0-rc.4';
+const root=fileURLToPath(new URL('../',import.meta.url)),version='0.3.0-rc.5';
 const pins={
- 'dsh-client-ui-conversation':'sha512-ioeslUNMnaKn11gzs2BeOJ6dgpJAL/u3nokV9+FpzUG5dcFBEV6jvC5Z1m9VX0k+mQ1kCn5/2o2K3EvpNBmcyw==',
- 'dsh-client-ui-chat':'sha512-IEJ8zadxBnRucFwzVX0lbb0ET5SvNmS/ZnrDKOVlxcqKzR//WgI9AoZB3q0epNqGOgImQspWicyMlb7V82tuoQ==',
- 'dsh-api-workspace-files':'sha512-/KrzVd1OJyqFiaOJEPQWPIK4Z6eIw5TjooEZckyjvV1dsltG8tKIzrgvB5wcXlPC4i3fSSm/g9KqwSnVFP6LyA==',
- 'dsh-client-ui-sidebar-right':'sha512-E9r1cJ767nAoYZmk0BaBzvQqsR9RA6JGARy3zv17VBIkS+l/RM6bRLwi0DYB34xOYYre4yPRmJwh1KbYVGpm0A==',
- 'dsh-client-ui-sidebar-documentpreview':'sha512-L1jAMco+aAV+lps6z02Rzudg9rUCH1+yUWSOfpV5AKTBs6UGSvdFGxR6dDA0B8XNgknRAJqbMuregDKb9+H7+A==',
- 'dsh-client-store':'sha512-JcYUR61tMsUadl3f1fh8WUHhrYhDsZghhcXh6mCVTAvbVRJwIAE9ERUT65eQ0p+2auepDirQGsWa878T4MmwNQ=='
+ 'dsh-client-ui-conversation':'sha512-WbvXo7Jq54SDqNeVOpX+KFWXQ2aJB8fJeNBJVPAzlVNzdD7kHLAKxqkSLIybbxd3d88tDHcAlqLXLPScoYXXSg==',
+ 'dsh-client-ui-chat':'sha512-ImoDyNZPX5ZER6CJyuTgC+MYPilpIp9JSjnjTZM0sxF73jRXvp9YRZvRMA6ZygY5oKwY/ezkvn596Up+beG65A==',
+ 'dsh-api-workspace-files':'sha512-x0DORX5FnsQ0vWdIblGsKND3IEpkW6K6HkUNuR9oVpwLka2arNCKlUpz6bNS+CpzLgpw2SlTsiXVwA5Y6ziUfw==',
+ 'dsh-client-ui-sidebar-right':'sha512-pTgM0sYDEl2EY7kvwrtwgDYJ5WO9YAtvLeh/ArrPbX/LM3wG7kH2l0glBXAUYcG6P3LFGVxH2iLMT6ZY1REgiQ==',
+ 'dsh-client-ui-sidebar-documentpreview':'sha512-5x4DBfOpHr3wY3n7c/f/CXa3rGiNe2CytiRLllYrV0gK3sw/xE+I3tPk1QE4YuUtFHYg3SBRwbFrL++6UY+kPA==',
+ 'dsh-client-store':'sha512-0TEyGIG+UQP3IJrcrUOjJJoSPBmSihybzb0znnS9OjWilfub2LT0V1tzzqfvWB3TFpBMPKelhgv6Lm+G7hAX+w=='
 };
 await mkdir(path.join(root,'.build'),{recursive:true});const stage=await mkdtemp(path.join(root,'.build','host-contracts-')),sources={};
 for(const [name,integrity]of Object.entries(pins)){
@@ -52,7 +52,7 @@ const helperStart=sidebar.indexOf('var __create = Object.create;');
 const helperEnd=sidebar.indexOf('let _deepseek_ai_dsh_client_ui_primitives_client = require(',helperStart);
 const registryStart=sidebar.indexOf('var require_constants = __commonJSMin(');
 const registryEnd=sidebar.indexOf('const zh =',registryStart);
-assert.ok(helperStart>=0&&helperEnd>helperStart&&registryStart>helperEnd&&registryEnd>registryStart,'0.3.0-rc.4 sidebar registry source anchors');
+assert.ok(helperStart>=0&&helperEnd>helperStart&&registryStart>helperEnd&&registryEnd>registryStart,'0.3.0-rc.5 sidebar registry source anchors');
 const Registry=vm.runInNewContext(sidebar.slice(helperStart,helperEnd)+'\n'+sidebar.slice(registryStart,registryEnd)+'\nSidebarRightTabRegistry;',{
  URL,_deepseek_ai_dsh_client_store:{notifySubscribers(listeners){for(const listener of listeners)listener();}},
 },{timeout:1000});

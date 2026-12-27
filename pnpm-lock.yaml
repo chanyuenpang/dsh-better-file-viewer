@@ -15,11 +15,11 @@ importers:
         specifier: 7.28.5
         version: 7.28.5
       '@deepseek-ai/dsh-util-code-language':
-        specifier: 0.3.0-rc.4
-        version: 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
+        specifier: 0.3.0-rc.5
+        version: 0.3.0-rc.5(@deepseek-ai/cordis@4.2.1)
       '@deepseek-ai/dsh-util-workspace-path':
-        specifier: 0.3.0-rc.4
-        version: 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
+        specifier: 0.3.0-rc.5
+        version: 0.3.0-rc.5(@deepseek-ai/cordis@4.2.1)
       '@radix-ui/react-dialog':
         specifier: 1.1.15
         version: 1.1.15(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -155,13 +155,13 @@ packages:
   '@deepseek-ai/cosmokit@1.10.1':
     resolution: {integrity: sha512-Bt+qKeTm3T+07KAgycJ4CovtSOBeb3XVxqDGa6tKj/UR7qaw2qFeXvGEzdfziQ2pBNSEO21myoREMI6Yy4XyxA==}
 
-  '@deepseek-ai/dsh-util-code-language@0.3.0-rc.4':
-    resolution: {integrity: sha512-ir4jtmQPgp3VAh9rMwvChEdcoXmt485aCQ+TxvdljFMLiFbR0SfdaK+wq9yqQxXkHtXf0LhTp3xcy9L5MZAuOw==}
+  '@deepseek-ai/dsh-util-code-language@0.3.0-rc.5':
+    resolution: {integrity: sha512-GsnzombKT533+8aLC0IgX3KfXv/Bz7bTAGvVsz/KnPZq9DIlMvHmQRU2ba5W21kB7bIvFROt/M6uehLI77hKjQ==}
     peerDependencies:
       '@deepseek-ai/cordis': ~4.2.1
 
-  '@deepseek-ai/dsh-util-workspace-path@0.3.0-rc.4':
-    resolution: {integrity: sha512-XgpRkMBGAEyjHrFpgKdjgDw7Afww81mm2YJqRS3D9mjfUiFpAs0rZ70PYJkEUj62EZlvUr8GjV8EIWBB476Nzw==}
+  '@deepseek-ai/dsh-util-workspace-path@0.3.0-rc.5':
+    resolution: {integrity: sha512-DYZtbeGybL27stm8YGLA6/IDNFhNtuWCA+rpW+Mzmqki2SlY55oRaKNvcJowja5uKJpQJ9u2SvcMlXI3DcQjkg==}
     peerDependencies:
       '@deepseek-ai/cordis': ~4.2.1
 
@@ -1174,11 +1174,11 @@ snapshots:
 
   '@deepseek-ai/cosmokit@1.10.1': {}
 
-  '@deepseek-ai/dsh-util-code-language@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)':
+  '@deepseek-ai/dsh-util-code-language@0.3.0-rc.5(@deepseek-ai/cordis@4.2.1)':
     dependencies:
       '@deepseek-ai/cordis': 4.2.1
 
-  '@deepseek-ai/dsh-util-workspace-path@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)':
+  '@deepseek-ai/dsh-util-workspace-path@0.3.0-rc.5(@deepseek-ai/cordis@4.2.1)':
     dependencies:
       '@deepseek-ai/cordis': 4.2.1
 
