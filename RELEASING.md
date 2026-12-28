@@ -278,3 +278,12 @@ npm view dsh-better-file-viewer dist-tags.latest dist.integrity
 - npm：tag 推送触发 [publish.yml 运行 52092332515](https://github.com/chanyuenpang/dsh-better-file-viewer/actions/runs/52092332515)，构建产物与提交逐字节一致，OIDC 交换成功，`+ dsh-better-file-viewer@0.1.24` 于 `2026-12-27T10:07:35Z`，provenance 已入 transparency log。registry 已可见：`latest` → `0.1.24`，integrity `sha512-dzWFNZXVgCL/72KZzOKdqv03PM1KZI0qvL+OwagB307OfAOxOr29Bj5PPLTbIMWRwTFejh0MVMc6B64ZOnGNZA==`，shasum `e974a48037d14b109de12d3a3a86b30b1f87645d`。从 registry 干净安装到新目录：16 个文件齐全，`client.js` 与门禁归档一致，入口语法检查通过（npm 包内 `package.json` 仅多出被 pnpm pack 剥离的 `packageManager` 字段）。
 - GitHub Release [`v0.1.24`](https://github.com/chanyuenpang/dsh-better-file-viewer/releases/tag/v0.1.24)：先 draft 上传同一 tgz 与 `SHA256SUMS.txt`，核对资产名与服务端 digest 后公开；匿名下载副本 SHA-256 与验收包一致（本机网络加速器无法连接 `release-assets.githubusercontent.com`，核验改用 DoH 解析的真实 IP 直连完成）。
 - 未执行：真实 Profile 升级或重启（另行授权）；功能与外观验收留给用户。
+
+## 9. 0.1.25 的发布记录（2026-12-28）
+
+- 目标：官方 npm `latest` 与 `next` 均已指向 **0.4.0-rc.1**，本机签名 Desktop 也已自动更新到该版（`DeepSeek Harness.exe` `F6516787…`、`resources/app.asar` `B641E389…`，`app-update.yml` 不变）。适配内容见 `b8271b2` 提交说明：`WorkspaceLocation`、`remote:workspaceFiles`、上游移除源码预览分块。2026-12-27 晚另一会话已完成源码适配、打包并在本机恢复（候选 tgz `5af8a5c1…`）；本轮补做：把三条停留在 0.3 锚点的测试（isolation/wheel-zoom）更新到 0.4 锚点（198/198 通过），文档改为发布态，`publishConfig.tag` 按本文第 7 节“正式版本使用 latest”从临时的 `next` 改回 `latest`（next-only 不推 latest 的前提已不成立：0.4.0-rc.1 就是官方 latest）。
+- 原生门禁（第 5 节）：`run-20261228T023916Z-2b21e2`，Tasks 0.5.5 七包 + BFV 0.1.25（`e240938d7ff4e016f7d45b3d287155db460b5a4efac3491ec52616f9fd983551`）8/8 响应匹配，107 个 Client 激活，零错误，Job 清空、残留监听 0，协议登记/真实监听/载体未变。随附 Node 24.22.3 / pnpm 11.28.5；重建产物与提交逐字节一致。
+- 源码：`b8271b2`（main），annotated tag `v0.1.25`。
+- npm：tag 推送触发 [publish.yml 运行 52211228294](https://github.com/chanyuenpang/dsh-better-file-viewer/actions/runs/52211228294)，产物一致、测试与合同通过，OIDC 交换成功，`+ dsh-better-file-viewer@0.1.25` 于 `2026-12-28T02:42:25Z` 以 `latest` 发布，provenance 已入 transparency log。registry 可见性与干净安装见下方补记。
+- GitHub Release [`v0.1.25`](https://github.com/chanyuenpang/dsh-better-file-viewer/releases/tag/v0.1.25)：draft 上传同一 tgz 与 `SHA256SUMS.txt`，服务端 digest 一致后公开；匿名下载副本 SHA-256 一致（仍需 DoH 解析真实 IP 直连绕过本机加速器）。
+- 真实 Profile：仍引用 12-27 的候选归档 `5af8a5c1…`（`.local/dsh-releases/bfv-0.1.25/`），与发布版只差 `package.json` 的 publishConfig 与 README/RELEASING，代码逐字节相同；是否换成发布版归档由维护者决定。
