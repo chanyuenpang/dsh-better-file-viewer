@@ -4,14 +4,14 @@
 
 ## 1. 当前发布方式与参考
 
-0.1.24 发布基线（前版 GitHub 和 npm 均为 0.1.23）：
+0.1.25 发布基线（前版 GitHub 和 npm 均为 0.1.24）：
 
 | 项目 | 当前约定 |
 | --- | --- |
 | 包与版本 | `dsh-better-file-viewer`，当前版本见 [package.json](<package.json>) |
 | 主分发渠道 | npm 预构建包；历史 GitHub tgz 继续保留，安装方式见 [README](<README.md>) |
 | npm | `private: false`，publishConfig 固定官方 registry、public 和 latest；必须上传已经审计的 tgz，`npm publish` 成功即完成本次发布；registry 可见与下载可用可能延迟几十分钟，另行记录，不作为完成门禁 |
-| 运行基线 | DSH 0.3.0-rc.5，宿主要求 Node ^24.22.3 或 >=26.13.1 |
+| 运行基线 | DSH 0.4.0-rc.1，宿主要求 Node ^24.22.3 或 >=26.13.1 |
 | 依赖 | 已有 [pnpm-lock.yaml](<pnpm-lock.yaml>)；packageManager 已固定 pnpm 11.28.5，发布记录仍须保存实际版本 |
 | 构建与测试 | 提供 `build`、`test`、`vendor`、`test:host-contracts` scripts；`publish.yml` 在发布前自动跑完整构建与测试 |
 | 集成形态 | 官方侧栏 `files` extension 与单例文件浏览器，不注册中央「文件」视图；按需纯内容标签；`changes-review` 保持原生，不改写 DSH 方法 |
@@ -51,7 +51,7 @@ Invoke-ReleaseStep { pnpm run build }
 ```
 
 - 使用已安装目标 Desktop 随附 Node 与 pnpm。仓库自带的开发测试与合同脚本仅供排障，不是发布条件。
-- [构建脚本](<scripts/build.mjs>)生成主入口、四个懒加载 chunk 和依赖许可证，并检查无私有 Harness UI 模块导入、不改写侧栏服务方法；插件自身通过官方类型注册和公开标签操作接入；[隔离适配](<scripts/fork-preview.mjs>)及[链接收集适配](<scripts/native-link-collector.mjs>)的固定上游锚点变更会使构建失败，不能移除断言硬过关。
+- [构建脚本](<scripts/build.mjs>)生成主入口、三个懒加载 chunk 和依赖许可证（0.4 起上游移除了可选的源码预览分块），并检查无私有 Harness UI 模块导入、不改写侧栏服务方法；插件自身通过官方类型注册和公开标签操作接入；[隔离适配](<scripts/fork-preview.mjs>)及[链接收集适配](<scripts/native-link-collector.mjs>)的固定上游锚点变更会使构建失败，不能移除断言硬过关。
 - `pnpm run vendor` 会联网下载并写入 vendor，并非只读检查；在独立检出中恢复固定快照时使用。其 [脚本](<scripts/fetch-vendor.mjs>)校验固定版本 tgz 的 SHA-512。编辑器快照更新使用 [快照脚本](<scripts/snapshot-editor.mjs>)，另行审查来源、授权和文件哈希。
 - 先完成所需源码、版本、文档和生成产物的提交，再记录候选的 source commit。打包与验收后若修改任何包内文件，必须重新执行相关门禁，产生新候选并重新验收。
 
@@ -96,7 +96,6 @@ package/client.js
 package/client.pdf.js
 package/client.excel.js
 package/client.frontmatter-fields.js
-package/client.source-preview.js
 package/cordis.patch.yml
 package/locale/en.json
 package/locale/zh.json

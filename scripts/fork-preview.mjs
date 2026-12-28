@@ -40,8 +40,8 @@ export function wireImageZoom(source){
     'function LoadedImage({\n',
     'function LoadedImage({\n\t\t\tbindZoomCommands,\n');
   result=once(result,'intrinsicWidth: width,\n\t\t\t\thorizontalInset: 24,','intrinsicWidth: width,\n\t\t\t\tbindZoomCommands,\n\t\t\t\thorizontalInset: 24,');
-  const wheel='showZoom(zoomRef.current * Math.exp(-delta * 0.01), event.clientX, event.clientY);';
-  result=once(result,wheel,`if (delta > 0 && zoomRef.current <= _deepseek_ai_dsh_client_ui_primitives_client.DOCUMENT_ZOOM.minimum || delta < 0 && zoomRef.current >= _deepseek_ai_dsh_client_ui_primitives_client.DOCUMENT_ZOOM.maximum) { scheduleControlsHide(); return; }\n\t\t\t\t\t${wheel}`);
+  const wheel='const base = pinchZoomRef.current ?? zoomRef.current;';
+  result=once(result,wheel,`${wheel}\n\t\t\t\t\tif (delta > 0 && base <= _deepseek_ai_dsh_client_ui_primitives_client.DOCUMENT_ZOOM.minimum || delta < 0 && base >= _deepseek_ai_dsh_client_ui_primitives_client.DOCUMENT_ZOOM.maximum) { scheduleControlsHide(); return; }`);
   const fit='\t\t\tconst fitWidth = (0, react.useCallback)(() => {';
   result=once(result,fit,`\t\t\t(0, react.useEffect)(() => {
     if (!props.bindZoomCommands || props.intrinsicWidth === void 0) return;
@@ -66,8 +66,7 @@ export function adaptPreview(source) {
 			const fallback = value => ({ get: () => value, subscribe: () => () => {} });
 			const config = {
 				office: linked?.office ?? fallback(void 0),
-				excel: linked?.excel ?? fallback(void 0),
-				newFilePreview: linked?.newFilePreview ?? fallback(false)
+				excel: linked?.excel ?? fallback(void 0)
 			};`);
   result = once(result,
     'ctx.effect(() => ctx.slots.inject("sidebar.right.pane.tab", () => ctx.slots.register({\n\t\t\t\tname: "sidebar.right.pane.tab",\n\t\t\t\tkey: TEXTPREVIEW_ID,',
@@ -80,13 +79,8 @@ export function adaptPreview(source) {
   const summary = /\t\t\tconst summaryId = "dsh-better-file-viewer\/compaction";[\s\S]*?"ui-sidebar-documentpreview: summary title"\);\n/;
   if (!summary.test(result)) throw new Error('Upstream compaction summary registration changed');
   result = result.replace(summary, '');
-  // 0.3.0 registers the "new file preview" General Settings row. The official
-  // document preview plugin is still mounted and owns that row, so keeping the
-  // fork's copy throws on the shared list-slot id. The fork's source preview
-  // stays gated by its own store rather than duplicating the setting.
-  const setting = /\t\t\tctx\.effect\(\(\) => ctx\.configForms\.whileServed\(\[SETTINGS_ENTRY\],[\s\S]*?"ui-sidebar-documentpreview: new file preview setting"\);\n/;
-  if (!setting.test(result)) throw new Error('Upstream new-file-preview settings registration changed');
-  result = result.replace(setting, '');
+  // 0.4 removed the optional source-preview chunk and its shared Settings row.
+  if (/settings\.general\.group\.display\.item|new-file-preview|config\.newFilePreview/.test(result)) throw new Error('Unexpected shared settings registration');
   // 0.3.0 asks the official sidebar registry whether the files page exists. The
   // fork's own host application always registers that page, so report it directly.
   result = once(result,

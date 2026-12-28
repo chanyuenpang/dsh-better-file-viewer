@@ -70,7 +70,9 @@ test('unmount blocks late publication and queued directories restart without ano
 });
 test('view memoizes the facade instead of passing a fresh traced service to loading effects',async()=>{
  const source=await readFile(new URL('../src/client.jsx',import.meta.url),'utf8');
- assert.match(source,/useMemo\(\(\)=>createWorkspaceFiles\(\(\)=>ctx.remote.workspaceFiles\),\[\]\)/);
+ assert.match(source,/const localFiles=createWorkspaceFiles\(\(\)=>ctx.remote.workspaceFiles\)/);
+ assert.match(source,/localFiles\.list\(sessionId,location\(path\),signal\)/);
+ assert.match(source,/localFiles\.readBytes\(sessionId,location\(path\),options,signal\)/);
  assert.doesNotMatch(source,/files=\{ctx.remote.workspaceFiles\}/);assert.match(source,/directoryLoader.start\(\)/);assert.match(source,/return\(\)=>directoryLoader.stop\(\)/);
 });
 test('runtime handle-identity diagnostics work before a file view has mounted',()=>{

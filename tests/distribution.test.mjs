@@ -12,15 +12,13 @@ test('all exported metadata and browser artifacts exist',async()=>{
   assert.equal(manifest.dsh.bundle.patch,'./cordis.patch.yml');
   assert.ok((await stat(new URL('icon.svg',root))).size<256*1024);
 });
-test('rc.5 opt-in code viewer ships its lazy editor with the same build identity',async()=>{
+test('0.4 ships only the current preview chunks with the same build identity',async()=>{
   const manifest=JSON.parse(await readFile(new URL('package.json',root),'utf8'));
   const {DIAGNOSTIC_BUILD}=await import('../src/diagnostics.mjs');
   assert.equal(manifest.version,DIAGNOSTIC_BUILD);
-  assert.equal(manifest.engines.dsh,'0.3.0-rc.5');
-  assert.ok(manifest.files.includes('client*.js'));
-  const source=await readFile(new URL('client.source-preview.js',root),'utf8');
-  assert.match(source,/SourcePreview/);
-  assert.match(source,/openSearchPanel/);
+  assert.equal(manifest.engines.dsh,'0.4.0-rc.1');
+  assert.deepEqual(manifest.files.filter(x=>x.startsWith('client')),['client.js','client.excel.js','client.frontmatter-fields.js','client.pdf.js']);
+  for(const file of manifest.files.filter(x=>x.startsWith('client')))assert.ok((await stat(new URL(file,root))).size>0);
 });
 test('JSON stylesheet has no global selectors or keyframe names',async()=>{
   const css=postcss.parse(await readFile(new URL('.build/viewer.css',root),'utf8'));

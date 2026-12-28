@@ -51,7 +51,7 @@ const customCss=await readFile(path.join(root,'src/styles.css'),'utf8')+'\n'+ups
 await writeFile(path.join(root,'.build/viewer.css'),customCss);
 const previewBody=localRequirements(factoryBody(adapted));
 const rootScript=`/* dsh-better-file-viewer: independently namespaced fork; see THIRD_PARTY_NOTICES.md */\nwindow.__ModuleLoader__.load({id:${JSON.stringify(PACKAGE)},factory(require){\nfunction initializationFailure(error){ window.__betterFilesInitializationError={message:String(error?.message??error),stack:String(error?.stack??'').slice(0,4000)}; console.error('[better-files] initialization failed',error); }\ntry {\nwindow.__betterFilesInitializationError=null;\n${styleCode(primitive.css,'primitives')}\nconst forkPrimitives=${primitive.code};\nconst forkStore=${storeCode};\nconst preview=(function(require){${previewBody}\n})(require);\nconst application=${cjs(outputOf(application,'.js'))};\nconst plugin=application.createApplication(preview.apply,${JSON.stringify(customCss)},forkPrimitives.collectNativeFileLinks,{FileTypeIcon:forkPrimitives.FileTypeIcon,classifyFileType:forkPrimitives.classifyFileType,IconFolderOpenOutlineRegular:forkPrimitives.IconFolderOpenOutlineRegular});\nconst apply=plugin.apply;plugin.apply=(ctx)=>{try{apply(ctx);}catch(error){initializationFailure(error);}};return plugin;\n} catch(error){return {inject:[],apply(){initializationFailure(error);}};}\n}});\n`;
-const chunks=['client.frontmatter-fields.js','client.pdf.js','client.excel.js','client.source-preview.js'];
+const chunks=['client.frontmatter-fields.js','client.pdf.js','client.excel.js'];
 await writeFile(path.join(root,'client.js'),rootScript);
 for(const name of chunks){
   let source=namespaceFork(await readFile(path.join(upstream,name),'utf8'));

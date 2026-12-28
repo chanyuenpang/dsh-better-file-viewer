@@ -12,7 +12,8 @@ export const SIDEBAR_TITLE = 'sidebar.right.pane.tab.title';
 export function sidebarFile(address) {
   if (typeof address !== 'string') return null;
   const file = parseFileAddress(address);
-  return file?.scope === 'session' && file.path && !/[\u0000-\u001f]/.test(file.path) ? file : null;
+  // Never reinterpret a remote host's path on the local filesystem. Leave it to DSH.
+  return file?.scope === 'session' && file.hostId === undefined && file.path && !/[\u0000-\u001f]/.test(file.path) ? file : null;
 }
 export function sidebarDefinitions(title, description, icon) {
   const fileTitle = address => { const file = sidebarFile(address); return file ? basename(file.path) : title(); };

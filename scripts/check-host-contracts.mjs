@@ -7,14 +7,14 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {canonicalUpstream,functionRange} from './upstream-source.mjs';
 import {sidebarDefinitions,ROUTE_KIND,CONTENT_KIND,SIDEBAR_ID} from '../src/sidebar.mjs';
-const root=fileURLToPath(new URL('../',import.meta.url)),version='0.3.0-rc.5';
+const root=fileURLToPath(new URL('../',import.meta.url)),version='0.4.0-rc.1';
 const pins={
- 'dsh-client-ui-conversation':'sha512-WbvXo7Jq54SDqNeVOpX+KFWXQ2aJB8fJeNBJVPAzlVNzdD7kHLAKxqkSLIybbxd3d88tDHcAlqLXLPScoYXXSg==',
- 'dsh-client-ui-chat':'sha512-ImoDyNZPX5ZER6CJyuTgC+MYPilpIp9JSjnjTZM0sxF73jRXvp9YRZvRMA6ZygY5oKwY/ezkvn596Up+beG65A==',
- 'dsh-api-workspace-files':'sha512-x0DORX5FnsQ0vWdIblGsKND3IEpkW6K6HkUNuR9oVpwLka2arNCKlUpz6bNS+CpzLgpw2SlTsiXVwA5Y6ziUfw==',
- 'dsh-client-ui-sidebar-right':'sha512-pTgM0sYDEl2EY7kvwrtwgDYJ5WO9YAtvLeh/ArrPbX/LM3wG7kH2l0glBXAUYcG6P3LFGVxH2iLMT6ZY1REgiQ==',
- 'dsh-client-ui-sidebar-documentpreview':'sha512-5x4DBfOpHr3wY3n7c/f/CXa3rGiNe2CytiRLllYrV0gK3sw/xE+I3tPk1QE4YuUtFHYg3SBRwbFrL++6UY+kPA==',
- 'dsh-client-store':'sha512-0TEyGIG+UQP3IJrcrUOjJJoSPBmSihybzb0znnS9OjWilfub2LT0V1tzzqfvWB3TFpBMPKelhgv6Lm+G7hAX+w=='
+ 'dsh-client-ui-conversation': 'sha512-MyRXGkxEyN9LIOLu3rcmiiepO4EzmOASLf5gtWGPKg7mbJOuMddSLQ9LT1K1gGc5+zy95I8pv3b5/mF9gSiASg==',
+ 'dsh-client-ui-chat': 'sha512-ENOE1jIPnhkYvQq6HoP+LjagWNgo0v++TqR7r5tLVxUgTtsUAYCbrrnU2gt5Rvz6jTtDql0iFHuPYevc1liP9Q==',
+ 'dsh-api-workspace-files': 'sha512-1l4NrAZVI0s19f5Hsw8CS9l0OhAFhbqBQfhsZBdtqJkauS6703laoKYLu/u0u4SH8PgqUYFeZ08suE+bAP3KTA==',
+ 'dsh-client-ui-sidebar-right': 'sha512-mhS1P3G8Cjpewo0JgMyGnmbk7xsM1V+mWAIdn9peN8PD7qNDvKUIz8EnYNPhVxSO1NGF7UTGB+o2KBhG0IKskQ==',
+ 'dsh-client-ui-sidebar-documentpreview': 'sha512-SftRG3WzfXCGAsSRAf0gHz31M7voTf0rq8CcTzEOAVnm15JGzFMt8RbqWa/7IJnvpDIi4/+v1XlUfUQ35alrfA==',
+ 'dsh-client-store': 'sha512-l7RRI86Q/TSTo3kNZ7QzR6CZqO6ZXU5cYls2HddKCz8/+/52k7aRxiAVHyowyPOeeA4UgLcxWYFgLoflD2YFig=='
 };
 await mkdir(path.join(root,'.build'),{recursive:true});const stage=await mkdtemp(path.join(root,'.build','host-contracts-')),sources={};
 for(const [name,integrity]of Object.entries(pins)){
@@ -44,7 +44,7 @@ assert.match(moreMenu,/aria-haspopup.*?menu/s);assert.match(moreMenu,/renderSlot
 assert.match(moreMenu,/entries,\s*onOpen,\s*onPinnedChange,\s*onDismiss/);
 for(const attribute of ['data-chat-node-key','data-chat-group-part','data-chat-flow-kind'])assert.ok(chat.includes('"'+attribute+'"'),attribute);
 assert.match(chat,/ctx.sidebarRight.openResource\(url/);
-const remote=sources['dsh-api-workspace-files'];assert.match(remote,/list: \(workspaceFileScopeId: SessionId, path: string, signal\?: AbortSignal\)/);assert.match(remote,/readBytes: \(workspaceFileScopeId: SessionId, path: string, options: WorkspaceByteReadOptions, signal\?: AbortSignal\)/);
+const remote=sources['dsh-api-workspace-files'];assert.match(remote,/list: \(workspaceFileScopeId: SessionId, location: WorkspaceLocation, signal\?: AbortSignal\)/);assert.match(remote,/readBytes: \(workspaceFileScopeId: SessionId, location: WorkspaceLocation, options: WorkspaceByteReadOptions, signal\?: AbortSignal\)/);
 // Execute the verified production registry and its bundled glob matcher,
 // without starting the rest of the client or touching a DSH Profile.
 const sidebar=canonicalUpstream(sources['dsh-client-ui-sidebar-right']);
@@ -52,7 +52,7 @@ const helperStart=sidebar.indexOf('var __create = Object.create;');
 const helperEnd=sidebar.indexOf('let _deepseek_ai_dsh_client_ui_primitives_client = require(',helperStart);
 const registryStart=sidebar.indexOf('var require_constants = __commonJSMin(');
 const registryEnd=sidebar.indexOf('const zh =',registryStart);
-assert.ok(helperStart>=0&&helperEnd>helperStart&&registryStart>helperEnd&&registryEnd>registryStart,'0.3.0-rc.5 sidebar registry source anchors');
+assert.ok(helperStart>=0&&helperEnd>helperStart&&registryStart>helperEnd&&registryEnd>registryStart,'0.4.0-rc.1 sidebar registry source anchors');
 const Registry=vm.runInNewContext(sidebar.slice(helperStart,helperEnd)+'\n'+sidebar.slice(registryStart,registryEnd)+'\nSidebarRightTabRegistry;',{
  URL,_deepseek_ai_dsh_client_store:{notifySubscribers(listeners){for(const listener of listeners)listener();}},
 },{timeout:1000});
@@ -76,13 +76,11 @@ for(const unregister of dispose.reverse())unregister();
 assert.equal(registry.get('files'),builtinFiles);
 assert.equal(registry.claim('dsh-resource://file/session/s/README.md').kind,'text');
 const preview=sources['dsh-client-ui-sidebar-documentpreview'];
-// The official preview owns the shared General Settings row and receives each
-// volatile field as a synced ref. The fork must not register that row or call
-// the removed snapshot-store get() accessor.
+// The optional settings row was removed in 0.4. Other synced fields remain.
 assert.match(preview,/function apply\(ctx,\s?config\)/);
-assert.match(preview,/config\.newFilePreview/);
-assert.match(preview,/settings\.general\.group\.display\.item/);
-assert.match(preview,/new-file-preview/);
+assert.match(preview,/config\.office\.get\(\)/);
+assert.match(preview,/config\.excel\.get\(\)/);
+assert.doesNotMatch(preview,/config\.newFilePreview|settings\.general\.group\.display\.item|new-file-preview/);
 const store=sources['dsh-client-store'];
 assert.match(store,/getSnapshot: \(\) => api\.getState\(\)/);
 assert.doesNotMatch(store,/\bget: \(\) => api\.getState\(\)/);

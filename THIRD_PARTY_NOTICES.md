@@ -5,7 +5,7 @@
 Copyright (c) 2026 DeepSeek. MIT License; the complete notice is retained in LICENSE.
 Source: https://github.com/deepseek-ai/deepseek-harness
 
-Pinned npm artifacts at 0.3.0-rc.5:
+Pinned npm artifacts at 0.4.0-rc.1:
 - @deepseek-ai/dsh-client-ui-sidebar-documentpreview
 - @deepseek-ai/dsh-client-ui-primitives
 - @deepseek-ai/dsh-client-store

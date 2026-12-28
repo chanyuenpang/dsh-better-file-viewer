@@ -37,8 +37,12 @@ test('gallery alone owns a non-passive wheel listener with teardown and no doubl
 test('single image retains the native pointer-anchored Ctrl wheel path and direction guards',async()=>{
  const raw=canonicalUpstream(await readFile(new URL('vendor/dsh/dsh-client-ui-sidebar-documentpreview/package/lib/client.js',root),'utf8'));const source=adaptPreview(raw);
  assert.ok(source.includes('if (!event.ctrlKey || props.signal.aborted) return;'));
- assert.ok(source.includes('showZoom(zoomRef.current * Math.exp(-delta * 0.01), event.clientX, event.clientY)'));
- assert.match(source,/node\.addEventListener\("wheel", wheel,\s*\{\s*passive: false\s*\}\)/);
- assert.ok(source.includes('delta > 0 && zoomRef.current <='));assert.ok(source.includes('delta < 0 && zoomRef.current >='));
- assert.throws(()=>adaptPreview(raw.replace('showZoom(zoomRef.current * Math.exp(-delta * 0.01), event.clientX, event.clientY);','changedWheel();')),/Upstream anchor changed/);
+  // 0.4 upstream keeps the pointer-anchored path inside showZoom(next); the fork only
+  // pins the pinch-aware base and the direction guards around it.
+  assert.ok(source.includes('const base = pinchZoomRef.current ?? zoomRef.current;'));
+  assert.match(source,/showZoom\(next\)/);
+  assert.match(source,/node\.addEventListener\("wheel", wheel,\s*\{\s*passive: false\s*\}\)/);
+  assert.ok(source.includes('delta > 0 && base <='));assert.ok(source.includes('delta < 0 && base >='));
+  assert.doesNotMatch(source,/delta > 0 && zoomRef\.current <=|delta < 0 && zoomRef\.current >=/);
+  assert.throws(()=>adaptPreview(raw.replace('const base = pinchZoomRef.current ?? zoomRef.current;','changedWheel();')),/Upstream anchor changed/);
 });

@@ -10,6 +10,7 @@ import { Icon } from './icons.jsx';
 import { FileTypeIcon, FileIconContext } from './file-type-icon.jsx';
 import { PathSearch } from './path-search.jsx';
 import { createWorkspaceFiles } from './directory-loader.mjs';
+import { isAbsoluteWorkspacePath, listedWorkingDirectory } from '@deepseek-ai/dsh-util-workspace-path';
 import { createDirectoryExplorer, explorerMenu, EXPLORER_MENU_TARGET, isWindowsDirectoryPath } from './directory-explorer.mjs';
 import { createDirectoryModel } from './directory-model.mjs';
 import { FILTER_PREFERENCES_KEY, DEFAULT_FILTER_PREFERENCES, normalizeFilterPreferences } from './directory-policy.mjs';
@@ -343,11 +344,20 @@ function FileWorkspace({ sessionId, cwd, files, renderFactorySlot, locale, viewR
   </section>;
 }
 export function createApplication(forkApply, styleText, collectNativeFileLinks, officialIcons) {
-  return { inject:['slots','locale','remote','remote.workspaceFiles','resources','config','configForms','fileDrag','contextMenus','sidebarRight','sidebarRightTabs'], apply(ctx){
+  return { inject:['slots','locale','remote','remote:workspaceFiles','resources','config','configForms','fileDrag','contextMenus','sidebarRight','sidebarRightTabs'], apply(ctx){
     const diagnostics=createDiagnostics({workspaceFilesHandleStable:ctx.remote.workspaceFiles===ctx.remote.workspaceFiles,navigation:'official-sidebar',singletonBrowser:true,fileEntryProbe:1,get presentation(){return sidebarPresentation(ctx.sidebarRight);},get currentSidebarTabs(){const surface=ctx.sidebarRight,registry=ctx.sidebarRightTabs,id=surface.mounted.getSnapshot(),active=surface.active()?.id;return surface.openTabs.getSnapshot().filter(tab=>tab.sessionId===id).slice(-10).map(tab=>({id:tab.tabId,kind:tab.kind,address:tab.contentId,active:tab.tabId===active,defaultKind:sidebarFile(tab.contentId)||tab.contentId.startsWith('dsh-resource://changes-review/')?registry.claim(tab.contentId).kind:null}));},get registrations(){const registry=ctx.sidebarRightTabs,surface=ctx.sidebarRight,id=surface.mounted.getSnapshot();return {browser:registry.get('files')?.id,defaultFileKind:id?registry.claim(fileAddress(id,'README.md')).kind:null,content:registry.get('better-files-content')?.id,changes:registry.claim(`dsh-resource://changes-review/session/${encodeURIComponent(id||'unmounted')}/1/1`).kind};},get focused(){return document.hasFocus();},get visibility(){return document.visibilityState;}});
     registerDiagnostics(ctx,diagnostics);
     const contextMenus=ctx.contextMenus;
-    const explorer=createDirectoryExplorer({listDirectory:(sessionId,path)=>ctx.remote.workspaceFiles.list(sessionId,path)});
+    const location=path=>{
+      if(typeof path!=='string'||!isAbsoluteWorkspacePath(path))throw new Error('An absolute workspace path is required');
+      return {path};
+    };
+    const localFiles=createWorkspaceFiles(()=>ctx.remote.workspaceFiles);
+    const files=Object.freeze({
+      list:(sessionId,path,signal)=>localFiles.list(sessionId,location(path),signal),
+      readBytes:async(sessionId,path,options,signal)=>localFiles.readBytes(sessionId,location(path),options,signal),
+    });
+    const explorer=createDirectoryExplorer({listDirectory:files.list});
     ctx.effect(()=>contextMenus.register(explorerMenu(explorer,()=>labelsFor(ctx.locale.getLocale().active))));
     const sidebar=ctx.sidebarRight,coordinator=createSidebarCoordinator(sidebar);
     ctx.effect(()=>{const unsubscribe=sidebar.openTabs.subscribe(()=>coordinator.prune());return()=>{unsubscribe();coordinator.dispose();};});
@@ -358,8 +368,7 @@ export function createApplication(forkApply, styleText, collectNativeFileLinks, 
     const openContent=(address,params)=>coordinator.openContent(address,params);
     // The integrated browser is available only through the sidebar.
     function FilesSurface(props){
-      const cwd=props.useSessions(s=>s.byId[props.sessionId]?.cwd);
-      const files=useMemo(()=>createWorkspaceFiles(()=>ctx.remote.workspaceFiles),[]);
+      const cwd=props.useSessions(s=>listedWorkingDirectory(s,props.sessionId));
       const labels=useLabels(ctx.locale),request=props.viewRequest;
       useEffect(()=>{diagnostics.record(props.sessionId,'view-mounted',{mounted:true,cwd,surface:'sidebar'});return()=>diagnostics.record(props.sessionId,'view-unmounted',{mounted:false,surface:'sidebar'});},[props.sessionId,cwd]);
       return <FileIconContext.Provider value={officialIcons}><div className="bfv-sidebar" data-better-files-build={DIAGNOSTIC_BUILD} data-better-files-session={props.sessionId} data-better-files-surface="sidebar">
@@ -391,7 +400,7 @@ export function createApplication(forkApply, styleText, collectNativeFileLinks, 
     }
     function SidebarContent(props){
       const {tab}=props.useTabInfo(),labels=useLabels(ctx.locale),file=sidebarFile(tab.contentId);
-      const files=useMemo(()=>createWorkspaceFiles(()=>ctx.remote.workspaceFiles),[]),[reload,setReload]=useState(0);
+      const [reload,setReload]=useState(0);
       const refresh=useCallback(()=>setReload(value=>value+1),[]);
       useEffect(()=>tab.actions.bindCommands({refresh}),[tab.actions,refresh]);
       useEffect(()=>{diagnostics.record(props.sessionId,'sidebar-content',{contentTabId:tab.id,contentAddress:tab.contentId,contentOnly:true});},[props.sessionId,tab.id,tab.contentId]);

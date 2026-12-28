@@ -17,7 +17,8 @@ test('fork is an isolated Factory and never registers or controls sidebar types'
   // the official activation's refs and otherwise falls back to safe defaults.
   assert.match(fork,/resolveConfigByPackage\?\.\(/);
   assert.match(fork,/office: linked\?\.office \?\? fallback\(void 0\)/);
-  assert.match(fork,/newFilePreview: linked\?\.newFilePreview \?\? fallback\(false\)/);
+  assert.match(fork,/excel: linked\?\.excel \?\? fallback\(void 0\)/);
+  assert.doesNotMatch(fork,/config\.newFilePreview/);
   assert.doesNotMatch(fork,/newFilePreview: _deepseek_ai_dsh_client_store\.createSnapshotStore/);
   // 0.3.0 upstream asks the official sidebar registry for the files page; the fork reports its own registration.
   assert.match(fork,/directoryPreviews: \{\s*getSnapshot: \(\) => true,\s*subscribe: \(\) => \(\) => \{\}\s*\}/);
@@ -27,10 +28,11 @@ test('fork is an isolated Factory and never registers or controls sidebar types'
   assert.doesNotMatch(fork,/ctx\.sidebarRight|name: "sidebar\.|ctx\.documentPreviews/);
   assert.doesNotMatch(fork,/provide\("documentPreviews"/);
   assert.doesNotMatch(fork,/useTabInfo/);
-  // The official preview still owns the shared General Settings row; the fork
-  // must not register a second entry with that list-slot id.
-  assert.match(raw,/settings\.general\.group\.display\.item/);
-  assert.match(raw,/"ui-sidebar-documentpreview: new file preview setting"/);
+  // 0.4 upstream removed the optional source-preview chunk and its shared General
+  // Settings row together; neither upstream nor the fork may still register it.
+  assert.doesNotMatch(raw,/settings\.general\.group\.display\.item/);
+  assert.doesNotMatch(raw,/"ui-sidebar-documentpreview: new file preview setting"/);
+  assert.doesNotMatch(raw,/newFilePreview/);
   assert.doesNotMatch(fork,/settings\.general\.group\.display\.item/);
   assert.doesNotMatch(fork,/new-file-preview/);
   const namespaces=[...raw.matchAll(/(?:locale\.(?:register|bind)\(|const NS(?:\$\d+)? = )"([^"]+)"/g)].map(m=>m[1]);
@@ -38,8 +40,9 @@ test('fork is an isolated Factory and never registers or controls sidebar types'
   assert.doesNotThrow(()=>new vm.Script(`(function(require){${factoryBody(fork)}})`));
 });
 test('upstream adapter fails closed when its pinned registration anchor changes',()=>{
-  assert.throws(()=>adaptPreview(raw.replace('ctx.sidebarRightTabs.register(textDefinition())','ctx.changed.register(textDefinition())')),/anchor changed/);
-  assert.throws(()=>adaptPreview(raw.replace('"ui-sidebar-documentpreview: new file preview setting"','"changed"')),/registration changed/);
+  assert.throws(()=>adaptPreview(raw.replace('ctx.sidebarRightTabs.register(textDefinition())','ctx.changed.register(textDefinition())')),/Upstream anchor changed/);
+  assert.throws(()=>adaptPreview(raw.replace('const inject = ["slots", "locale", "sidebarRightTabs", ','const inject = ["slots", "locale", "changed", ')),/Upstream anchor changed/);
+  assert.throws(()=>adaptPreview(raw.replace('const base = pinchZoomRef.current ?? zoomRef.current;','changedWheel();')),/Upstream anchor changed/);
 });
 test('browser entry only registers one independent module and keeps React external',async()=>{
   const source=await readFile(new URL('client.js',root),'utf8');const modules=[];
@@ -72,7 +75,7 @@ test('initialization failure reports its error without adding a fallback Convers
 test('lazy format chunks are self contained and namespaced',async()=>{
   const entry=await readFile(new URL('client.js',root),'utf8');
   const chunks=new Set([...entry.matchAll(/require\.async\("\.\/(client\.[\w.-]+\.js)"\)/g)].map(match=>match[1]));
-  assert.deepEqual(chunks,new Set(['client.frontmatter-fields.js','client.pdf.js','client.excel.js','client.source-preview.js']));
+  assert.deepEqual(chunks,new Set(['client.frontmatter-fields.js','client.pdf.js','client.excel.js']));
   for(const name of chunks){
     const source=await readFile(new URL(name,root),'utf8');const modules=[];
     vm.runInNewContext(source,{window:{__ModuleLoader__:{load:r=>modules.push(r)}}});
