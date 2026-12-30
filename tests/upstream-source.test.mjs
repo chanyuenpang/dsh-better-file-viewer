@@ -28,9 +28,9 @@ test('identifier rename leaves strings, template data and embedded payload bytes
  assert.ok(result.includes('"a tab payload \\u0000tab"'));
  assert.throws(()=>renameIdentifier('const x=1','tab','occurrence'),/anchor changed/);
 });
-test('all vendor archives and manifests match exact 0.4.0-rc.1 source pins',async()=>{
-  const script=await readFile(new URL('../scripts/fetch-vendor.mjs',import.meta.url),'utf8');assert.match(script,/version = '0.4.0-rc.1'/);
+test('all vendor archives and manifests match exact 0.4.0-rc.2 source pins',async()=>{
+  const script=await readFile(new URL('../scripts/fetch-vendor.mjs',import.meta.url),'utf8');assert.match(script,/version = '0.4.0-rc.2'/);
  const pins=[...script.matchAll(/'(dsh-client-[^']+)': '(sha512-[^']+)'/g)];assert.equal(pins.length,3);
-  for(const [,name,integrity]of pins){const base=new URL('../vendor/dsh/'+name+'/',import.meta.url),bytes=await readFile(new URL('upstream.tgz',base));assert.equal('sha512-'+createHash('sha512').update(bytes).digest('base64'),integrity);assert.equal(JSON.parse(await readFile(new URL('package/package.json',base),'utf8')).version,'0.4.0-rc.1');}
-  const manifest=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));assert.equal(manifest.devDependencies['@deepseek-ai/dsh-util-workspace-path'],'0.4.0-rc.1');assert.equal(manifest.devDependencies['@deepseek-ai/dsh-util-code-language'],'0.4.0-rc.1');
+  for(const [,name,integrity]of pins){const base=new URL('../vendor/dsh/'+name+'/',import.meta.url),bytes=await readFile(new URL('upstream.tgz',base));assert.equal('sha512-'+createHash('sha512').update(bytes).digest('base64'),integrity);assert.equal(JSON.parse(await readFile(new URL('package/package.json',base),'utf8')).version,'0.4.0-rc.2');}
+  const manifest=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));assert.equal(manifest.devDependencies['@deepseek-ai/dsh-util-workspace-path'],'0.4.0-rc.2');assert.equal(manifest.devDependencies['@deepseek-ai/dsh-util-code-language'],'0.4.0-rc.2');
 });

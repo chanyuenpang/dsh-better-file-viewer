@@ -61208,7 +61208,7 @@ function consumeFileRequest(request, previous, sessionId, cwd) {
 }
 
 // src/diagnostics.mjs
-var DIAGNOSTIC_BUILD = "0.1.25";
+var DIAGNOSTIC_BUILD = "0.1.26";
 function safe(value, depth = 0) {
   if (value === null || typeof value === "boolean" || typeof value === "number") return value;
   if (typeof value === "string") {
@@ -61304,7 +61304,7 @@ function registerDiagnostics(ctx, diagnostics) {
   }, "better-files: read-only view diagnostics"));
 }
 
-// node_modules/.pnpm/@deepseek-ai+dsh-util-works_02fe8a6330b4cb5ed07c80d5e060b5de/node_modules/@deepseek-ai/dsh-util-workspace-path/lib/index.js
+// node_modules/.pnpm/@deepseek-ai+dsh-util-works_58ebdb9f83c13c7a2108b1b45ec316f1/node_modules/@deepseek-ai/dsh-util-workspace-path/lib/index.js
 var FILE_ADDRESS_PREFIX = "dsh-resource://file/";
 function isDriveSegment(segment) {
   return segment !== void 0 && /^[A-Za-z]:$/.test(segment);

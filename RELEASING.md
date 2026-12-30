@@ -4,14 +4,14 @@
 
 ## 1. 当前发布方式与参考
 
-0.1.25 发布基线（前版 GitHub 和 npm 均为 0.1.24）：
+0.1.26 候选基线（未发布；前版 GitHub 和 npm 均为 0.1.25）：
 
 | 项目 | 当前约定 |
 | --- | --- |
 | 包与版本 | `dsh-better-file-viewer`，当前版本见 [package.json](<package.json>) |
 | 主分发渠道 | npm 预构建包；历史 GitHub tgz 继续保留，安装方式见 [README](<README.md>) |
 | npm | `private: false`，publishConfig 固定官方 registry、public 和 latest；必须上传已经审计的 tgz，`npm publish` 成功即完成本次发布；registry 可见与下载可用可能延迟几十分钟，另行记录，不作为完成门禁 |
-| 运行基线 | DSH 0.4.0-rc.1，宿主要求 Node ^24.22.3 或 >=26.13.1 |
+| 运行基线 | DSH 0.4.0-rc.2，宿主要求 Node ^24.22.3 或 >=26.13.1；本机 Desktop 尚为 rc.1，第 5 节门禁待 rc.2 安装后执行 |
 | 依赖 | 已有 [pnpm-lock.yaml](<pnpm-lock.yaml>)；packageManager 已固定 pnpm 11.28.5，发布记录仍须保存实际版本 |
 | 构建与测试 | 提供 `build`、`test`、`vendor`、`test:host-contracts` scripts；`publish.yml` 在发布前自动跑完整构建与测试 |
 | 集成形态 | 官方侧栏 `files` extension 与单例文件浏览器，不注册中央「文件」视图；按需纯内容标签；`changes-review` 保持原生，不改写 DSH 方法 |

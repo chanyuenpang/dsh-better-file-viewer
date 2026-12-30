@@ -16,7 +16,7 @@ test('0.4 ships only the current preview chunks with the same build identity',as
   const manifest=JSON.parse(await readFile(new URL('package.json',root),'utf8'));
   const {DIAGNOSTIC_BUILD}=await import('../src/diagnostics.mjs');
   assert.equal(manifest.version,DIAGNOSTIC_BUILD);
-  assert.equal(manifest.engines.dsh,'0.4.0-rc.1');
+  assert.equal(manifest.engines.dsh,'0.4.0-rc.2');
   assert.deepEqual(manifest.files.filter(x=>x.startsWith('client')),['client.js','client.excel.js','client.frontmatter-fields.js','client.pdf.js']);
   for(const file of manifest.files.filter(x=>x.startsWith('client')))assert.ok((await stat(new URL(file,root))).size>0);
 });

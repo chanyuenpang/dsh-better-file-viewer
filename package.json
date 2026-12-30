@@ -1,6 +1,6 @@
 {
   "name": "dsh-better-file-viewer",
-  "version": "0.1.25",
+  "version": "0.1.26",
   "description": "Integrated singleton sidebar file browser with tree and Miller-column navigation, image galleries and opt-in content tabs",
   "type": "module",
   "private": false,
@@ -20,7 +20,7 @@
   },
   "engines": {
     "node": ">=24",
-    "dsh": "0.4.0-rc.1"
+    "dsh": "0.4.0-rc.2"
   },
   "keywords": [
     "dsh-plugin",
@@ -77,8 +77,8 @@
     "esbuild": "0.25.12",
     "postcss": "8.5.6",
     "postcss-selector-parser": "7.1.0",
-    "@deepseek-ai/dsh-util-workspace-path": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-util-code-language": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-util-workspace-path": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-util-code-language": "0.4.0-rc.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "clsx": "2.1.1",

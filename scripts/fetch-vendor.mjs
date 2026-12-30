@@ -4,11 +4,11 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 const root = fileURLToPath(new URL('../', import.meta.url));
-export const version = '0.4.0-rc.1';
+export const version = '0.4.0-rc.2';
 export const packages = {
-  'dsh-client-ui-primitives': 'sha512-fKZwl2C+Cc0oigrO0iN5xOP0NcRfneGpQzSXj+CdBDvGXS5CMkHxL4m69YfukWKhZxrFGz2yRisbkBJD4si51w==',
-  'dsh-client-store': 'sha512-l7RRI86Q/TSTo3kNZ7QzR6CZqO6ZXU5cYls2HddKCz8/+/52k7aRxiAVHyowyPOeeA4UgLcxWYFgLoflD2YFig==',
-  'dsh-client-ui-sidebar-documentpreview': 'sha512-SftRG3WzfXCGAsSRAf0gHz31M7voTf0rq8CcTzEOAVnm15JGzFMt8RbqWa/7IJnvpDIi4/+v1XlUfUQ35alrfA=='
+  'dsh-client-ui-primitives': 'sha512-wujOJfM9zc+UmSThrbazvmdpdiF69J7IWhsrSNZ2TH96+p+/HqQwiOLKcxLaAqVy3qbirhykveZbAS4Rr+UwjA==',
+  'dsh-client-store': 'sha512-ammbibbAW/6M1VgywWzDgWom5MmK9LCMrSUan+QMAoUv7SCmWMig2UZu0d8LZ+R9Zhnf0qOw8e1uzBF3Wn/X6A==',
+  'dsh-client-ui-sidebar-documentpreview': 'sha512-7BFU8OohxuK3P76R40xo/bPl92JIQ7wzhTx+kjehAbWfGTitbGEjOvqB/ODuk0PNFsAqMK+X4CMBfyC4NFbLSQ=='
 };
 for (const [name, integrity] of Object.entries(packages)) {
   const dir = path.join(root, 'vendor', 'dsh', name);
