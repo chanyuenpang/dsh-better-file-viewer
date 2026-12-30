@@ -71,6 +71,7 @@
 .bfv-separator:hover,.bfv-separator:focus-visible{background:var(--dsw-alias-brand-primary)}
 .bfv-panes.is-vertical>.bfv-separator{cursor:row-resize}
 .bfv-preview{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}
+.bfv-root .bfv-video{display:block;flex:1 1 0;width:100%;min-width:0;min-height:0;object-fit:contain;background:var(--dsw-alias-bg-layer-1)}
 .bfv-folder{overflow:auto;overscroll-behavior:contain;flex:1 1 0;min-height:0}
 .bfv-gallery-title{padding:12px 14px 4px;color:var(--dsw-alias-label-secondary);font-size:12px}
 .bfv-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--bfv-thumbnail-size,130px)),1fr));gap:10px;padding:12px;align-content:start}

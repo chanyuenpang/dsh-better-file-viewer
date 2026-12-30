@@ -3,7 +3,7 @@ name: Publish
 # Publishes dsh-better-file-viewer to npm through GitHub Actions trusted
 # publishing (OIDC): no npm token is stored or passed.
 #
-#   - push of a tag `v<package.json version>`: verify, then publish
+#   - published release: verify, then publish the exact Desktop-tested asset
 #   - workflow_dispatch: verification only, unless `publish=true` is chosen
 #
 # Both paths run the repository's own release build first, exactly as
@@ -15,9 +15,8 @@ name: Publish
 # published. The native Desktop cold-start gate (RELEASING.md section 5)
 # cannot run here and stays a manual step before a tag is pushed.
 on:
-  push:
-    tags:
-      - "v*"
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       publish:
@@ -41,7 +40,7 @@ jobs:
           node-version: "24.22.3"
 
       - name: Check tag matches package version
-        if: github.event_name == 'push'
+        if: github.event_name == 'release' || inputs.publish == true
         shell: pwsh
         run: |
           $pkg = Get-Content package.json -Raw | ConvertFrom-Json
@@ -70,11 +69,21 @@ jobs:
       - run: pnpm run test:host-contracts
 
       - name: Publish unless already on npm
-        if: github.event_name == 'push' || inputs.publish == true
+        if: github.event_name == 'release' || inputs.publish == true
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          $asset = "$($pkg.name)-$($pkg.version).tgz"
+          $expected = (Get-Content ./release.sha256 -Raw).Trim()
+          if ($expected -cnotmatch '^[a-f0-9]{64}$') { throw 'Invalid candidate digest' }
+          gh release download "v$($pkg.version)" --pattern $asset --dir $env:RUNNER_TEMP
+          if ($LASTEXITCODE) { throw 'Release download failed' }
+          $archive = Join-Path $env:RUNNER_TEMP $asset
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $expected) { throw 'Release asset mismatch' }
+          Write-Host "Verified Desktop candidate SHA256 $expected"
           $metadata = Invoke-RestMethod "https://registry.npmjs.org/$($pkg.name)"
           if ($metadata.versions.($pkg.version)) {
             Write-Host "$($pkg.name)@$($pkg.version) is already published; skipping publish."
@@ -86,7 +95,7 @@ jobs:
           # The dry run performs the real OIDC exchange but exits 0 even when
           # the registry refuses it, so the exchange outcome is checked here.
           # Only the status is reported, never request URLs or response bodies.
-          $log = npm publish --dry-run --ignore-scripts --access public --loglevel=verbose 2>&1 | Out-String
+          $log = npm publish $archive --dry-run --ignore-scripts --access public --loglevel=verbose 2>&1 | Out-String
           if ($LASTEXITCODE) { throw 'npm publish preflight failed' }
           if ($log -notmatch 'oidc Successfully retrieved and set token') {
             $code = [regex]::Match($log, 'POST (\d{3}) https://registry\.npmjs\.org/-/npm/v1/oidc/token/exchange/').Groups[1].Value
@@ -94,5 +103,5 @@ jobs:
             throw 'npm did not confirm OIDC exchange; check the CLI version and GitHub identity service'
           }
           Write-Host 'npm OIDC exchange succeeded'
-          npm publish --access public --provenance
+          npm publish $archive --ignore-scripts --access public --tag latest --provenance
           if ($LASTEXITCODE) { throw 'npm publish failed' }

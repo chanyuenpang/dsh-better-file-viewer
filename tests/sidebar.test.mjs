@@ -134,6 +134,9 @@ test('new-tab action is a pure icon with translated accessible name, and content
  const code=await readFile(new URL('../src/client.jsx',import.meta.url),'utf8');
  assert.match(code,/selected&&onOpenContent&&<button[^>]+title=\{labels.openTab\} aria-label=\{labels.openTab\}><Icon name="open-tab"\/><\/button>/);
  const start=code.indexOf('function SidebarContent('),end=code.indexOf('function SidebarTitle(');const content=code.slice(start,end);
- assert.match(content,/JsonPreview/);assert.match(content,/OfficialPreview/);assert.doesNotMatch(content,/FileWorkspace|PathSearch|renderLevel|bfv-tree|folder-toggle/);
+ assert.match(content,/<FilePreview .*visible=\{tab.visible\}/);assert.doesNotMatch(content,/FileWorkspace|PathSearch|renderLevel|bfv-tree|folder-toggle/);
+ const dispatch=code.slice(code.indexOf('function FilePreview('),code.indexOf('function OfficialPreview('));
+ for(const component of ['JsonPreview','VideoPreview','OfficialPreview'])assert.ok(dispatch.includes('<'+component));
+ assert.equal((code.match(/<FilePreview /g)||[]).length,2);
  assert.match(code,/function FilesSurface/);assert.match(code,/surface="sidebar"/);assert.doesNotMatch(code,/observeConversationFileClicks|registerFileNavigation/);
 });

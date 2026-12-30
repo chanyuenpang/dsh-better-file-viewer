@@ -1,11 +1,13 @@
 import {joinPath,IMAGE_RE} from './core.mjs';
+import {videoMimeType} from './video.mjs';
 import {normalizePath,filePathKey,sameFilePath} from './navigation.mjs';
 // Only confirmed-empty branches are pruned; unknown/incomplete branches stay reachable.
-export const FILE_FILTERS=Object.freeze(['all','markdown','json','image']);
+export const FILE_FILTERS=Object.freeze(['all','markdown','json','image','video']);
 export function matchesFileFilter(name,filter='all'){
   if(filter==='markdown')return /\.(md|markdown|mdx)$/i.test(name);
   if(filter==='json')return /\.json$/i.test(name);
   if(filter==='image')return IMAGE_RE.test(name);
+  if(filter==='video')return !!videoMimeType(name);
   return true;
 }
 export function filterDirectoryEntries(entries=[],filter='all',path='',directoryMatches){

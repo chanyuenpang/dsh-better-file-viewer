@@ -4,14 +4,16 @@
 
 ## 1. 当前发布方式与参考
 
-0.1.26 发布基线（前版 GitHub 和 npm 均为 0.1.25）：
+**从 0.1.27 起**：第 5 节的签名 Desktop 隔离冷启动是唯一发布验收。打包后将验收 tgz 的 SHA-256（仅小写十六进制）写入仓库根 `release.sha256`，与源码一并冻结。发布 GitHub Release 前核对草稿中的原包和校验文件。公开 Release 触发 `publish.yml`，由可信发布下载对应附件，核对提交中的 SHA-256 后上传原包到 npm。推 tag 本身不再触发发布。手动补发须选择同一 tag，确认未上传后才可启用 `publish=true`。不要本机发布或从目录重新打包。以下旧流程、旧版本记录与此冲突时以本段为准。
+
+0.1.27 发布基线：
 
 | 项目 | 当前约定 |
 | --- | --- |
 | 包与版本 | `dsh-better-file-viewer`，当前版本见 [package.json](<package.json>) |
 | 主分发渠道 | npm 预构建包；历史 GitHub tgz 继续保留，安装方式见 [README](<README.md>) |
 | npm | `private: false`，publishConfig 固定官方 registry、public 和 latest；必须上传已经审计的 tgz，`npm publish` 成功即完成本次发布；registry 可见与下载可用可能延迟几十分钟，另行记录，不作为完成门禁 |
-| 运行基线 | DSH 0.4.0-rc.2，宿主要求 Node ^24.22.3 或 >=26.13.1。本次按维护者 2026-12-30 决定，以精确 rc.2 的隔离 Web 门禁（原生安装、合成、回环激活）发布；第 5 节 Desktop 原生冷启动待本机升级后补做 |
+| 运行基线 | DSH 0.4.0-rc.2，宿主要求 Node ^24.22.3 或 >=26.13.1。按第 5 节进行原生冷启动。 |
 | 依赖 | 已有 [pnpm-lock.yaml](<pnpm-lock.yaml>)；packageManager 已固定 pnpm 11.28.5，发布记录仍须保存实际版本 |
 | 构建与测试 | 提供 `build`、`test`、`vendor`、`test:host-contracts` scripts；`publish.yml` 在发布前自动跑完整构建与测试 |
 | 集成形态 | 官方侧栏 `files` extension 与单例文件浏览器，不注册中央「文件」视图；按需纯内容标签；`changes-review` 保持原生，不改写 DSH 方法 |
@@ -101,7 +103,6 @@ package/locale/en.json
 package/locale/zh.json
 package/icon.svg
 package/README.md
-package/RELEASING.md
 package/LICENSE
 package/THIRD_PARTY_NOTICES.md
 package/THIRD_PARTY_LICENSES.txt

@@ -1,17 +1,17 @@
 import {joinPath} from './core.mjs';
 import {filePathKey} from './navigation.mjs';
 import {matchesFileFilter} from './directory-browser.mjs';
-export const TYPE_BITS=Object.freeze({markdown:1,json:2,image:4});
-const ALL=7,bits=[1,2,4];
+export const TYPE_BITS=Object.freeze({markdown:1,json:2,image:4,video:8});
+const bits=Object.values(TYPE_BITS),ALL=bits.reduce((mask,bit)=>mask|bit,0);
 // View-local memory only. No filesystem, browser storage or Host persistence.
 export function createDirectoryTypeIndex({allows=()=>true}={}){
   const nodes=new Map(),stats={updates:0,classifiedEntries:0,propagations:0};
   function node(key){
-    if(!nodes.has(key))nodes.set(key,{mask:ALL,own:ALL,files:0,children:new Set(),parents:new Set(),counts:[0,0,0],entries:undefined});
+    if(!nodes.has(key))nodes.set(key,{mask:ALL,own:ALL,files:0,children:new Set(),parents:new Set(),counts:bits.map(()=>0),entries:undefined});
     return nodes.get(key);
   }
-  function count(parent,mask,delta){for(let i=0;i<3;i++)if(mask&bits[i])parent.counts[i]+=delta;}
-  function aggregate(value){let mask=value.own;for(let i=0;i<3;i++)if(value.counts[i]>0)mask|=bits[i];return mask;}
+  function count(parent,mask,delta){for(let i=0;i<bits.length;i++)if(mask&bits[i])parent.counts[i]+=delta;}
+  function aggregate(value){let mask=value.own;for(let i=0;i<bits.length;i++)if(value.counts[i]>0)mask|=bits[i];return mask;}
   function propagate(key){
     const queue=[key];
     for(let cursor=0;cursor<queue.length;cursor++){

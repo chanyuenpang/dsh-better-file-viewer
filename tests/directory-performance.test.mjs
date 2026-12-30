@@ -22,14 +22,16 @@ test('exclusion preferences are bounded literal folder names and can be disabled
  assert.equal(policy.allows(root+'/.git'),true);assert.equal(policy.allows(root+'/node_modules'),true);
  assert.equal(normalizeFilterPreferences({excludedNames:Array.from({length:80},(_,i)=>'d'+i)}).excludedNames.length,64);
 });
-test('one incremental memory index answers all three types without additional classification',()=>{
+test('one incremental memory index answers all types without additional classification',()=>{
  const index=createDirectoryTypeIndex();index.update(root,ready([dir('a'),dir('b')]));
- index.update(root+'/a',ready([file('x.MD'),file('x.json')]));index.update(root+'/b',ready([file('x.PNG')]));
+ index.update(root+'/a',ready([file('x.MD'),file('x.json')]));index.update(root+'/b',ready([file('x.PNG'),file('x.WEBM')]));
  const before=index.stats();for(let i=0;i<100;i++){
   assert.equal(index.matches('markdown').get(root+'/a'),true);assert.equal(index.matches('image').get(root+'/a'),false);
   assert.equal(index.matches('json').get(root),true);assert.equal(index.matches('image').get(root),true);
+  assert.equal(index.matches('video').get(root),true);assert.equal(index.matches('video').get(root+'/a'),false);
  }
- assert.deepEqual(index.stats(),before);assert.equal(before.classifiedEntries,5);
+ assert.deepEqual(index.stats(),before);assert.equal(before.classifiedEntries,6);
+ index.update(root+'/b',ready([file('x.PNG')]));assert.equal(index.matches('video').get(root),false);
 });
 test('a leaf change only classifies that leaf and incrementally propagates additions and removals',()=>{
  const index=createDirectoryTypeIndex();index.update(root,ready([dir('a'),dir('b')]));index.update(root+'/a',ready([dir('leaf')]));index.update(root+'/a/leaf',ready());index.update(root+'/b',ready());

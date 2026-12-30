@@ -10,6 +10,7 @@ import { Icon } from './icons.jsx';
 import { FileTypeIcon, FileIconContext } from './file-type-icon.jsx';
 import { PathSearch } from './path-search.jsx';
 import { createWorkspaceFiles } from './directory-loader.mjs';
+import { VIDEO_LIMIT_MIB, VideoReadError, readVideo, videoMimeType } from './video.mjs';
 import { isAbsoluteWorkspacePath, listedWorkingDirectory } from '@deepseek-ai/dsh-util-workspace-path';
 import { createDirectoryExplorer, explorerMenu, EXPLORER_MENU_TARGET, isWindowsDirectoryPath } from './directory-explorer.mjs';
 import { createDirectoryModel } from './directory-model.mjs';
@@ -23,6 +24,16 @@ const copy = {
 Object.assign(copy.en, {openTab:'Open in new tab',openingBrowser:'Opening file browser…',sidebarDescription:'Browse and preview together in one reusable tab; use the icon to open content-only tabs.'});
 Object.assign(copy.zh, {openExplorer:'在资源管理器中打开',explorerFailed:'无法在资源管理器中打开此文件夹。请确认文件夹仍存在且可访问。'});
 Object.assign(copy.en, {openExplorer:'Open in File Explorer',explorerFailed:'Could not open this folder in File Explorer. Check that the folder still exists and is accessible.'});
+Object.assign(copy.zh, {
+  video:'视频', videoChanged:'读取期间文件已变化或数据不完整，请重试。', videoEmpty:'视频文件为空。',
+  videoTooLarge:`视频超过 ${VIDEO_LIMIT_MIB} MiB 的预览上限，请用本地播放器打开。`,
+  videoUnsupported:'无法播放视频。当前环境可能不支持此格式或编码，或文件已损坏。请尝试用本地播放器打开。',
+});
+Object.assign(copy.en, {
+  video:'Videos', videoChanged:'The file changed during loading or is incomplete. Try again.', videoEmpty:'The video file is empty.',
+  videoTooLarge:`Video exceeds the ${VIDEO_LIMIT_MIB} MiB preview limit. Open it in a local media player.`,
+  videoUnsupported:'Cannot play this video. The format or codec may be unsupported, or the file may be damaged. Try a local media player.',
+});
 const labelsFor = language => copy[String(language).startsWith('zh') ? 'zh' : 'en'];
 function useLabels(locale) {
   const [language, setLanguage] = useState(() => locale.getLocale().active);
@@ -96,12 +107,57 @@ function JsonPreview({ files, sessionId, path, reload, labels }) {
   if(state.error)return <div className="bfv-json-invalid"><p role="alert">{labels.invalid}: {state.error}</p><pre>{state.text}</pre></div>;
   return <div className="bfv-json" ref={root}><EditorRootContext.Provider value={root}><EditorShell key={`${sessionId}:${path}:${reload}`} value={state.value} rootPageTitle={basename(path)} readOnly enableRawEditor={false} /></EditorRootContext.Provider></div>;
 }
+function VideoPlayer({ blob, name, visible, onFailure }) {
+  const player=useRef(null);
+  useLayoutEffect(()=>{
+    const node=player.current, url=URL.createObjectURL(blob);
+    node.src=url;
+    return ()=>{
+      node.pause(); node.removeAttribute('src'); node.load();
+      URL.revokeObjectURL(url);
+    };
+  },[blob]);
+  // Sidebar tabs stay mounted even when another tab is selected.
+  useEffect(()=>{if(!visible)player.current.pause();},[visible]);
+  return <video className="bfv-video" ref={player} controls playsInline preload="metadata" aria-label={name}
+    onError={onFailure} onLoadedMetadata={event=>{if(!event.currentTarget.videoWidth)onFailure();}}/>;
+}
+function VideoPreview({ files, sessionId, path, labels, visible }) {
+  const [state,setState]=useState({}),[attempt,setAttempt]=useState(0);
+  useEffect(()=>{
+    const controller=new AbortController(), {signal}=controller;
+    readVideo(files,sessionId,path,signal,progress=>setState({progress})).then(blob=>{
+      if(!signal.aborted)setState({blob});
+    }).catch(error=>{
+      if(signal.aborted)return;
+      setState(error instanceof VideoReadError?{failure:error.message}:{error:errorMessage(error)});
+    });
+    return ()=>controller.abort();
+  },[files,sessionId,path,attempt]);
+  if(state.failure||state.error){
+    const retry=state.failure==='videoTooLarge'?undefined:()=>{setState({});setAttempt(n=>n+1);};
+    return <Message error labels={labels} onRetry={retry}>{state.error||labels[state.failure]}</Message>;
+  }
+  if(!state.blob)return <Message labels={labels}>{labels.loading}{state.progress!=null&&` ${state.progress}%`}</Message>;
+  return <VideoPlayer blob={state.blob} name={basename(path)} visible={visible} onFailure={()=>setState({failure:'videoUnsupported'})}/>;
+}
+function previewKind(path) {
+  if(/\.json$/i.test(path))return 'sje';
+  return videoMimeType(path)?'video':'official-fork';
+}
+function FilePreview({ files, sessionId, path, labels, reload, visible, ...official }) {
+  switch(previewKind(path)){
+    case 'video': return <VideoPreview files={files} sessionId={sessionId} path={path} labels={labels} visible={visible}/>;
+    case 'sje': return <JsonPreview files={files} sessionId={sessionId} path={path} reload={reload} labels={labels}/>;
+    default: return <OfficialPreview {...official} labels={labels} reload={reload}/>;
+  }
+}
 function OfficialPreview({ address, renderFactorySlot, labels, reload, navigationParams, onInstance }) {
   const instance=useMemo(()=>createPreviewInstance(address,reload,navigationParams),[address,reload,navigationParams]);
   useEffect(()=>{const detach=onInstance?.(instance);return()=>{detach?.();instance.dispose();};},[instance,onInstance]);
   return <div className="bfv-official" data-better-files-preview="official">{renderFactorySlot(PREVIEW_FACTORY,{usePreviewInfo:instance.usePreviewInfo},{fallback:<Message labels={labels}>{labels.preparing}</Message>})}</div>;
 }
-function FileWorkspace({ sessionId, cwd, files, renderFactorySlot, locale, viewRequest, completeViewRequest, diagnostics, onOpenContent, bindCommands, explorer, contextMenus, useContextMenu }) {
+function FileWorkspace({ sessionId, visible, cwd, files, renderFactorySlot, locale, viewRequest, completeViewRequest, diagnostics, onOpenContent, bindCommands, explorer, contextMenus, useContextMenu }) {
   const labels=useLabels(locale);
   const { getTriggerProps }=useContextMenu();
   const { IconFolderOpenOutlineRegular }=useContext(FileIconContext);
@@ -153,7 +209,7 @@ function FileWorkspace({ sessionId, cwd, files, renderFactorySlot, locale, viewR
   useEffect(()=>{if(vertical||focus)cancelExpansion();},[vertical,focus,cancelExpansion]);
   useEffect(()=>{cancelExpansion();directoryLoader.configure(filterPreferences);},[directoryLoader,filterPreferences,cancelExpansion]);
   useEffect(()=>{directoryLoader.prioritize([folder,...directoryChain(cwd,folder).reverse(),...expanded]);},[directoryLoader,cwd,folder,expanded]);
-  // MD/JSON/image switches reuse the same scan and three-bit index. Only leaving
+  // All file types share one scan and index. Only leaving
   // filtered mode cancels it; a completed scan is not walked again on return.
   useEffect(()=>{directoryLoader.setFiltering(filtering);return()=>{directoryLoader.setFiltering(false);};},[directoryLoader,filtering]);
   useEffect(()=>{
@@ -175,7 +231,7 @@ function FileWorkspace({ sessionId, cwd, files, renderFactorySlot, locale, viewR
     }catch(error){handledRequest.current=viewRequest;diagnostics.record(sessionId,'request-error',{error:errorMessage(error)});setNavigationError(errorMessage(error));}
     completeViewRequest();
   },[viewRequest,completeViewRequest,sessionId,cwd,loadDirectory,directoryLoader,diagnostics,cancelExpansion]);
-  useEffect(()=>{diagnostics.record(sessionId,'preview-state',{selected,folder,address:selected?fileAddress(sessionId,selected):null,previewKind:selected?(/\.json$/i.test(selected)?'sje':'official-fork'):null,reload,navigationError,thumbnailSize});},[diagnostics,sessionId,selected,folder,reload,navigationError,thumbnailSize]);
+  useEffect(()=>{diagnostics.record(sessionId,'preview-state',{selected,folder,address:selected?fileAddress(sessionId,selected):null,previewKind:selected?previewKind(selected):null,reload,navigationError,thumbnailSize});},[diagnostics,sessionId,selected,folder,reload,navigationError,thumbnailSize]);
   useEffect(()=>{if(document.activeElement===document.body)rootPort.current?.focus({preventScroll:true});},[selected,folder]);
   useEffect(()=>{
     const row=selectedRow.current;
@@ -337,8 +393,8 @@ function FileWorkspace({ sessionId, cwd, files, renderFactorySlot, locale, viewR
         {!selected?<div className="bfv-folder" ref={galleryPort}>
           {folderState==='error'?<Message error labels={labels} onRetry={()=>loadDirectory(folder,true)}>{folderLevel.error}</Message>:folderState==='loading'?<Message labels={labels}>{labels.loading}</Message>:folderState==='gallery'?<><div className="bfv-gallery-title">{labels.images} · {images.length} {labels.count}</div><div className="bfv-gallery" style={thumbnailStyle(thumbnailSize)}>{images.map(e=><Thumbnail key={joinPath(folder,e.name)} path={joinPath(folder,e.name)} name={e.name} size={e.size} sessionId={sessionId} files={files} labels={labels} onOpen={()=>selectFile(joinPath(folder,e.name))}/>)}</div></>:null}
         </div>
-        :/\.json$/i.test(selected)?<JsonPreview files={files} sessionId={sessionId} path={selected} reload={reload} labels={labels}/>
-        :<OfficialPreview key={`${selected}:${reload}`} address={fileAddress(sessionId,selected)} renderFactorySlot={renderFactorySlot} labels={labels} reload={reload} navigationParams={navigationParams} onInstance={attachPreview}/>}
+        :<FilePreview key={`${selected}:${reload}`} files={files} sessionId={sessionId} path={selected} visible={visible}
+          address={fileAddress(sessionId,selected)} renderFactorySlot={renderFactorySlot} labels={labels} reload={reload} navigationParams={navigationParams} onInstance={attachPreview}/>}
       </main>
     </div>
   </section>;
@@ -372,7 +428,7 @@ export function createApplication(forkApply, styleText, collectNativeFileLinks, 
       const labels=useLabels(ctx.locale),request=props.viewRequest;
       useEffect(()=>{diagnostics.record(props.sessionId,'view-mounted',{mounted:true,cwd,surface:'sidebar'});return()=>diagnostics.record(props.sessionId,'view-unmounted',{mounted:false,surface:'sidebar'});},[props.sessionId,cwd]);
       return <FileIconContext.Provider value={officialIcons}><div className="bfv-sidebar" data-better-files-build={DIAGNOSTIC_BUILD} data-better-files-session={props.sessionId} data-better-files-surface="sidebar">
-        {cwd ? <FileWorkspace key={`${props.sessionId}:${cwd}`} sessionId={props.sessionId} cwd={cwd} files={files} renderFactorySlot={props.renderFactorySlot} locale={ctx.locale} viewRequest={request} completeViewRequest={props.completeViewRequest} diagnostics={diagnostics} onOpenContent={openContent} bindCommands={props.bindCommands} explorer={explorer} contextMenus={contextMenus} useContextMenu={props.useContextMenu}/> : <Message labels={labels}>{labels.noCwd}</Message>}
+        {cwd ? <FileWorkspace key={`${props.sessionId}:${cwd}`} sessionId={props.sessionId} cwd={cwd} visible={props.visible} files={files} renderFactorySlot={props.renderFactorySlot} locale={ctx.locale} viewRequest={request} completeViewRequest={props.completeViewRequest} diagnostics={diagnostics} onOpenContent={openContent} bindCommands={props.bindCommands} explorer={explorer} contextMenus={contextMenus} useContextMenu={props.useContextMenu}/> : <Message labels={labels}>{labels.noCwd}</Message>}
       </div></FileIconContext.Provider>;
     }
     function SidebarBrowser(props){
@@ -387,7 +443,7 @@ export function createApplication(forkApply, styleText, collectNativeFileLinks, 
       useLayoutEffect(()=>{try{coordinator.collapseDuplicate(props.sessionId,tab);}catch(error){setFailure(errorMessage(error));}},[props.sessionId,tab.id,tab.visible,inventory]);
       const complete=useCallback(()=>coordinator.acknowledge(props.sessionId,tab.id,request),[props.sessionId,tab.id,request]);
       useEffect(()=>{diagnostics.record(props.sessionId,'sidebar-browser',{sidebarTabId:tab.id,sidebarBrowser:true,sidebarRequest:request?.focus||null});},[props.sessionId,tab.id,request]);
-      return <>{failure&&<div className="bfv-navigation-error" role="alert">{failure}</div>}<FilesSurface {...props} sessionId={sessionId} surface="sidebar" viewRequest={request} completeViewRequest={complete} bindCommands={tab.actions.bindCommands}/></>;
+      return <>{failure&&<div className="bfv-navigation-error" role="alert">{failure}</div>}<FilesSurface {...props} sessionId={sessionId} visible={tab.visible} surface="sidebar" viewRequest={request} completeViewRequest={complete} bindCommands={tab.actions.bindCommands}/></>;
     }
     function SidebarRoute(props){
       const {tab}=props.useTabInfo(),labels=useLabels(ctx.locale),[failure,setFailure]=useState(''),[attempt,setAttempt]=useState(0);
@@ -407,7 +463,8 @@ export function createApplication(forkApply, styleText, collectNativeFileLinks, 
       if(!file)return <Message labels={labels} error>{labels.unavailable}</Message>;
       return <FileIconContext.Provider value={officialIcons}><section className="bfv-root bfv-content" aria-label={basename(file.path)} data-better-files-build={DIAGNOSTIC_BUILD} data-better-files-content={tab.contentId}>
         <header className="bfv-content-toolbar"><span className="bfv-entry-name" title={file.path}><FileTypeIcon path={file.path}/> {basename(file.path)}</span><button className="bfv-icon-button" onClick={refresh} title={labels.refresh} aria-label={labels.refresh}><Icon name="refresh"/></button></header>
-        {/\.json$/i.test(file.path)?<JsonPreview files={files} sessionId={file.sessionId} path={file.path} reload={`${tab.navigation.revision}:${reload}`} labels={labels}/>:<OfficialPreview address={tab.contentId} renderFactorySlot={props.renderFactorySlot} labels={labels} reload={`${tab.navigation.revision}:${reload}`} navigationParams={tab.navigation.params}/>}
+        <FilePreview key={`${tab.contentId}:${tab.navigation.revision}:${reload}`} files={files} sessionId={file.sessionId} path={file.path} visible={tab.visible}
+          address={tab.contentId} renderFactorySlot={props.renderFactorySlot} labels={labels} reload={`${tab.navigation.revision}:${reload}`} navigationParams={tab.navigation.params}/>
       </section></FileIconContext.Provider>;
     }
     function SidebarTitle(props){

@@ -10,12 +10,13 @@ const ready=(entries=[],truncated=false)=>({status:'ready',entries,truncated});
 const root='G:/Work';
 const entries=[dir('folder.json'),file('readme.MD'),file('guide.markdown'),file('page.MDX'),file('settings.JSON'),file('pic.PNG'),file('code.js'),file('settings.jsonc'),{name:'link.md',type:'other'}];
 test('type filters preserve folders, ordering and original entries without mutation',()=>{
- assert.deepEqual(FILE_FILTERS,['all','markdown','json','image']);
+ assert.deepEqual(FILE_FILTERS,['all','markdown','json','image','video']);
  assert.deepEqual(filterDirectoryEntries(entries),entries);
  assert.notEqual(filterDirectoryEntries(entries),entries);
  assert.deepEqual(filterDirectoryEntries(entries,'markdown').map(e=>e.name),['folder.json','readme.MD','guide.markdown','page.MDX']);
  assert.deepEqual(filterDirectoryEntries(entries,'json').map(e=>e.name),['folder.json','settings.JSON']);
  assert.deepEqual(filterDirectoryEntries(entries,'image').map(e=>e.name),['folder.json','pic.PNG']);
+ assert.deepEqual(filterDirectoryEntries([...entries,file('clip.Mp4'),file('clip.mp4.bak')],'video').map(e=>e.name),['folder.json','clip.Mp4']);
  assert.deepEqual(filterDirectoryEntries(undefined,'json'),[]);
  assert.equal(entries.length,9);
 });

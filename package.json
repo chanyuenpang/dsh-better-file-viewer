@@ -1,6 +1,6 @@
 {
   "name": "dsh-better-file-viewer",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "description": "Integrated singleton sidebar file browser with tree and Miller-column navigation, image galleries and opt-in content tabs",
   "type": "module",
   "private": false,
@@ -47,8 +47,7 @@
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "THIRD_PARTY_LICENSES.txt",
-    "README.md",
-    "RELEASING.md"
+    "README.md"
   ],
   "dsh": {
     "bundle": {
